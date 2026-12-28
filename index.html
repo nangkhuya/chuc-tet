@@ -16,6 +16,7 @@
 .export-items{display:grid;gap:5px;margin-top:6px}
 [hidden]{display:none!important}
 #printArea{display:none}
+.share-status{min-height:1.5em;margin:8px 0 0;color:#756458;font-size:13px;line-height:1.5}
 @page{size:A4 portrait;margin:0}
 @media print{
  html,body{margin:0!important;padding:0!important;background:white!important;width:210mm;height:297mm}
@@ -131,8 +132,8 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <label for="ornscale">Kích thước</label><input id="ornscale" type="range" min="30" max="180">
 <p class="hint">Có thể kéo họa tiết trực tiếp trên thiệp.</p></details>
 <hr><details class="export-menu" id="exportMenu"><summary>Xuất thiệp ▾</summary><div class="export-items">
-<button id="printBtn">In / Lưu PDF</button><button id="pngBtn">Tải PNG</button><button id="svgBtn">Tải SVG</button>
-</div></details><button class="secondary" id="reset">Khôi phục mẫu</button>
+<button id="shareBtn">Chia sẻ thiệp</button><button id="printBtn">In / Lưu PDF</button><button id="pngBtn">Tải PNG</button><button id="svgBtn">Tải SVG</button>
+</div></details><p class="share-status" id="shareStatus" role="status" aria-live="polite"></p><button class="secondary" id="reset">Khôi phục mẫu</button>
 
 </section>
 </main>
@@ -359,6 +360,27 @@ $('views').onclick=e=>{const b=e.target.closest('[data-view]');if(b)setView(b.da
 function saveBlob(blob,name){
  if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
+$('shareBtn').onclick=async()=>{
+ const status=$('shareStatus');
+ if(!bg.naturalWidth){status.textContent='Thiệp chưa sẵn sàng. Vui lòng thử lại.';return}
+ draw();status.textContent='Đang chuẩn bị thiệp…';closeMenu();
+ try{
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw new Error('Không thể tạo ảnh thiệp.');
+  const file=new File([blob],'thiep-tet.png',{type:'image/png'});
+  if(navigator.share&&navigator.canShare?.({files:[file]})){
+   await navigator.share({files:[file],title:'Thiệp Tết',text:'Gửi bạn tấm thiệp Tết mình vừa tạo.'});
+   status.textContent='Đã mở tùy chọn chia sẻ thiệp.';
+  }else{
+   saveBlob(blob,'thiep-tet.png');
+   status.textContent='Thiết bị chưa hỗ trợ chia sẻ trực tiếp. Đã tải ảnh PNG để bạn gửi qua ứng dụng yêu thích.';
+  }
+ }catch(error){
+  if(error.name==='AbortError'){status.textContent='Đã hủy chia sẻ.';return}
+  status.textContent='Không thể chia sẻ trực tiếp. Đã tải ảnh PNG để bạn gửi thủ công.';
+  try{canvas.toBlob(blob=>saveBlob(blob,'thiep-tet.png'),'image/png')}catch{}
+ }
+};
 function escapeXml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]))}
 function cardSvg(){
  const texts=lines.map(l=>{
