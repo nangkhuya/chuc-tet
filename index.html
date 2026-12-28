@@ -130,6 +130,16 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .font-sources li a{flex-shrink:0}
 .font-sources a{color:#a52b20}
 </style>
+<style>
+#font[hidden]{display:none}
+#fontButton{width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px;border:1px solid #d9cbbb;background:white;color:#382b24}
+#fontButtonText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.font-picker{position:fixed;z-index:1000;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:#fffaf3;border:1px solid #c9b6a1;border-radius:10px;box-shadow:0 6px 20px #49342930;padding:4px;scrollbar-width:thin}
+.font-picker[hidden]{display:none}
+.font-picker button{display:block;width:100%;text-align:left;border:0;border-radius:6px;background:transparent;padding:8px 10px;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.35}
+.font-picker button[aria-selected=true],.font-picker button:focus{background:#f1dfd5;color:#802118;outline:none}
+.font-picker .font-group-label{padding:8px 10px 4px;color:#756458;font-size:12px;font-weight:700}
+</style>
 </head>
 <body>
 <header><div class="header-brand"><img class="tet-logo" src="./icons/tet-logo.png" alt="Logo Tết" width="48" height="48"><div class="header-title"><small>Trình tạo thiệp</small><h1>Thiệp Tết 2027</h1></div></div>
@@ -143,7 +153,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <section class="panel"><h2>Chỉnh sửa chữ</h2>
 <div class="tabs" id="tabs"><button data-i="0">Dòng 1</button><button data-i="1">Dòng 2</button><button data-i="2">Lời chúc</button></div>
 <label for="content">Nội dung</label><div class="editor"><textarea id="content" rows="3" placeholder="Nhập lời chúc…"></textarea><div class="editor-tools"><button type="button" id="boldBtn" title="In đậm"><b>B</b></button><button type="button" id="italicBtn" title="In nghiêng"><i>I</i></button><span>Enter để xuống dòng</span></div></div>
-<div class="font-settings"><div><label for="font">Font chữ</label><select id="font"><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
+<div class="font-settings"><div><label for="fontButton" id="fontLabel">Font chữ</label><button type="button" id="fontButton" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fontLabel fontButtonText"><span id="fontButtonText"></span><span aria-hidden="true">▾</span></button><select id="font" hidden><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
 <div class="local-font-tools" id="localFontTools" hidden>
  <input id="localFontFile" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
  <strong id="localFontTitle"></strong>
@@ -333,6 +343,7 @@ function sync(){
  syncOrnament();
  const l=lines[selected];
  showLocalFontTools(l.font);
+ refreshFontButton();
  for(const key of ['content','font','color','weight','size']) if($(key).value!==String(l[key])) $(key).value=l[key];
  $('spacing').value=l.spacing||120;$('textWidth').value=l.width||(selected===2?520:650);
  $('spacingVal').textContent=$('spacing').value+'%';$('widthVal').textContent=$('textWidth').value+' px';
@@ -666,6 +677,76 @@ async function initializeTemplates(){
  await Promise.all(['400 48px "Tet Serif"','700 48px "Tet Serif"','italic 48px "Tet Serif"','400 48px "Tet Sans"','400 48px "Tet Lato"','400 48px "Tet Mono"','400 48px "Dancing Script"','400 48px "Great Vibes"','400 48px "Pacifico"'].map(f=>document.fonts.load(f)));
  bg.src=templates[0].background;
 }
+// Keep the native select as the editor's value store.
+const fontPicker=document.createElement('div');
+fontPicker.className='font-picker';fontPicker.id='fontPicker';fontPicker.hidden=true;
+fontPicker.setAttribute('role','listbox');fontPicker.setAttribute('aria-labelledby','fontLabel');
+document.body.append(fontPicker);
+$('fontButton').setAttribute('aria-controls','fontPicker');
+function refreshFontButton(){
+ const option=$('font').selectedOptions[0];
+ $('fontButtonText').textContent=option?.textContent||'Chọn font';
+}
+function closeFontPicker(restoreFocus=false){
+ fontPicker.hidden=true;$('fontButton').setAttribute('aria-expanded','false');
+ if(restoreFocus)$('fontButton').focus();
+}
+function openFontPicker(){
+ fontPicker.replaceChildren();
+ function appendOption(option){
+  const button=document.createElement('button');button.type='button';button.setAttribute('role','option');
+  button.setAttribute('aria-selected',String(option.selected));button.dataset.value=option.value;
+  button.textContent=option.textContent;
+  button.onclick=()=>{
+   $('font').value=option.value;$('font').dispatchEvent(new Event('input'));
+   refreshFontButton();closeFontPicker(true);
+  };
+  fontPicker.append(button);
+ }
+ for(const child of $('font').children){
+  if(child.tagName==='OPTGROUP'){
+   const label=document.createElement('div');label.className='font-group-label';label.textContent=child.label;
+   fontPicker.append(label);for(const option of child.children)appendOption(option);
+  }else appendOption(child);
+ }
+ const rect=$('fontButton').getBoundingClientRect(), margin=8, gap=4;
+ const below=window.innerHeight-rect.bottom-margin-gap, above=rect.top-margin-gap;
+ const openAbove=below<200 && above>below;
+ const available=Math.max(40,openAbove?above:below);
+ const width=Math.min(Math.max(rect.width,180),window.innerWidth-2*margin);
+ fontPicker.style.width=width+'px';fontPicker.style.maxHeight=Math.min(320,available)+'px';
+ fontPicker.style.left=Math.max(margin,Math.min(rect.left,window.innerWidth-width-margin))+'px';
+ fontPicker.style.top='0px';fontPicker.hidden=false;
+ const height=fontPicker.getBoundingClientRect().height;
+ fontPicker.style.top=(openAbove?rect.top-gap-height:rect.bottom+gap)+'px';
+ $('fontButton').setAttribute('aria-expanded','true');
+ const current=fontPicker.querySelector('[aria-selected=true]');
+ if(current)fontPicker.scrollTop=Math.max(0,current.getBoundingClientRect().top-fontPicker.getBoundingClientRect().top+fontPicker.scrollTop-fontPicker.clientHeight/2);
+}
+$('fontButton').onclick=()=>fontPicker.hidden?openFontPicker():closeFontPicker();
+$('fontButton').addEventListener('keydown',e=>{
+ if(e.key==='Escape' && !fontPicker.hidden){e.preventDefault();closeFontPicker(true);return}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();if(fontPicker.hidden)openFontPicker();
+  (fontPicker.querySelector('[aria-selected=true]')||fontPicker.querySelector('button'))?.focus();
+ }
+});
+fontPicker.addEventListener('keydown',e=>{
+ const options=Array.from(fontPicker.querySelectorAll('button')),i=options.indexOf(document.activeElement);
+ let next;
+ if(e.key==='ArrowDown')next=options[Math.min(options.length-1,i+1)];
+ if(e.key==='ArrowUp')next=options[Math.max(0,i-1)];
+ if(e.key==='Home')next=options[0];
+ if(e.key==='End')next=options.at(-1);
+ if(next){e.preventDefault();next.focus()}
+ if(e.key==='Escape'){e.preventDefault();closeFontPicker(true)}
+ if(e.key==='Tab')closeFontPicker(true);
+});
+document.addEventListener('pointerdown',e=>{
+ if(!fontPicker.hidden && !fontPicker.contains(e.target) && !$('fontButton').contains(e.target))closeFontPicker();
+});
+window.addEventListener('resize',()=>closeFontPicker());
+window.addEventListener('scroll',e=>{if(e.target!==fontPicker && !fontPicker.contains(e.target))closeFontPicker()},true);
 initializeTemplates();sync();
 </script>
 <script type="text/plain" id="scriptFontLicenses">
