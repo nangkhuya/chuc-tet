@@ -86,7 +86,14 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 @font-face{font-family:'Tet Mono';src:url('./assets/fonts/tet-mono-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:'Dancing Script';src:url('./assets/fonts/dancing-script.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
 @font-face{font-family:'Great Vibes';src:url('./assets/fonts/great-vibes.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Pacifico';src:url('./assets/fonts/pacifico.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}</style>
+@font-face{font-family:'Pacifico';src:url('./assets/fonts/pacifico.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Thiên Ân';src:url('./assets/fonts/thien-an.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Fz Tiểu Tự';src:url('./assets/fonts/fz-tieu-tu.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Crozzoe';src:url('./assets/fonts/crozzoe.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'UTM Ông Đồ Già';src:url('./assets/fonts/ong-do-gia.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Quang Ninh 1';src:url('./assets/fonts/quang-ninh-1.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Giao Long';src:url('./assets/fonts/giao-long.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'NT_NYF LoveFilm Vietnamese Ver Regular';src:url('./assets/fonts/lovefilm.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}</style>
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -164,7 +171,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <section class="panel"><h2>Chỉnh sửa chữ</h2>
 <div class="tabs" id="tabs"><button data-i="0">Dòng 1</button><button data-i="1">Dòng 2</button><button data-i="2">Lời chúc</button></div>
 <label for="content">Nội dung</label><div class="editor"><textarea id="content" rows="3" placeholder="Nhập lời chúc…"></textarea><div class="editor-tools"><button type="button" id="boldBtn" title="In đậm"><b>B</b></button><button type="button" id="italicBtn" title="In nghiêng"><i>I</i></button><span>Enter để xuống dòng</span></div></div>
-<div class="font-settings"><div><label for="fontButton" id="fontLabel">Font chữ</label><button type="button" id="fontButton" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fontLabel fontButtonText"><span id="fontButtonText"></span><span aria-hidden="true">▾</span></button><select id="font" hidden><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
+<div class="font-settings"><div><label for="fontButton" id="fontLabel">Font chữ</label><button type="button" id="fontButton" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fontLabel fontButtonText"><span id="fontButtonText"></span><span aria-hidden="true">▾</span></button><select id="font" hidden><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option><option value="Thiên Ân">Thiên Ân · Thư pháp</option><option value="Fz Tiểu Tự">Fz Tiểu Tự · Thư pháp</option><option value="Crozzoe">Crozzoe · Gothic</option><option value="UTM Ông Đồ Già">UTM Ông Đồ Già · Thư pháp</option><option value="Quang Ninh 1">Quang Ninh 1 · Thư pháp</option><option value="Giao Long">Giao Long · Thư pháp</option><option value="NT_NYF LoveFilm Vietnamese Ver Regular">NT_NYF LoveFilm · Cổ trang</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
 <div class="local-font-tools" id="localFontTools" hidden>
  <input id="localFontFile" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
  <strong id="localFontTitle"></strong>
@@ -473,8 +480,8 @@ $('shareBtn').onclick=async()=>{
  }
 };
 // Fonts imported here remain on this device.
-const fontSourceUrls={"Thiên Ân": "https://www.svnfont.com/wp-content/uploads/2022/01/UTM-ThuPhap-Thien-An.zip", "Fz Tiểu Tự": "https://www.svnfont.com/wp-content/uploads/2023/05/Fz-Thu-Phap-TT-Fontzin.zip", "UTM Ông Đồ Già": "https://fontchuan.com/font/font-utm-ong-do-gia-viet-hoa/", "Quang Ninh 1": "https://keenvn.com/font-viet-hoa-thu-phap-quang-ninh-1/", "Giao Long": "https://keenvn.com/font-viet-hoa-thu-phap-giao-long/", "Crozzoe": "https://www.dafont.com/crozzoe.font", "Fz MyEverything": "https://keenvn.com/font-chu-ky-fz-myeverything/", "Fz Sign Rathi V2": "https://keenvn.com/font-chu-ky-fz-sign-rathi-v2/", "NT_NYF LoveFilm Vietnamese Ver Regular": "https://keenvn.com/font-viet-hoa-nt_nyf-lovefilm-vietnamese-ver-regular/"};
-const localFontNames=['Thiên Ân','Fz Tiểu Tự','UTM Ông Đồ Già','Quang Ninh 1','Giao Long','Crozzoe','Fz MyEverything','Fz Sign Rathi V2','NT_NYF LoveFilm Vietnamese Ver Regular'];
+const fontSourceUrls={"Fz MyEverything": "https://keenvn.com/font-chu-ky-fz-myeverything/", "Fz Sign Rathi V2": "https://keenvn.com/font-chu-ky-fz-sign-rathi-v2/"};
+const localFontNames=['Fz MyEverything','Fz Sign Rathi V2'];
 const localFontStyles=new Map();
 function openFontStore(){
  return new Promise((resolve,reject)=>{
@@ -600,6 +607,27 @@ const builtinFontManifest={
  ],
  'Pacifico':[
   {url:'./assets/fonts/pacifico.woff2',weight:'400',style:'normal'}
+ ],
+ 'Thiên Ân':[
+  {url:'./assets/fonts/thien-an.woff2',weight:'400',style:'normal'}
+ ],
+ 'Fz Tiểu Tự':[
+  {url:'./assets/fonts/fz-tieu-tu.woff2',weight:'400',style:'normal'}
+ ],
+ 'Crozzoe':[
+  {url:'./assets/fonts/crozzoe.woff2',weight:'400',style:'normal'}
+ ],
+ 'UTM Ông Đồ Già':[
+  {url:'./assets/fonts/ong-do-gia.woff2',weight:'400',style:'normal'}
+ ],
+ 'Quang Ninh 1':[
+  {url:'./assets/fonts/quang-ninh-1.woff2',weight:'400',style:'normal'}
+ ],
+ 'Giao Long':[
+  {url:'./assets/fonts/giao-long.woff2',weight:'400',style:'normal'}
+ ],
+ 'NT_NYF LoveFilm Vietnamese Ver Regular':[
+  {url:'./assets/fonts/lovefilm.woff2',weight:'400',style:'normal'}
  ]
 };
 const builtinFontStyles=new Map();
