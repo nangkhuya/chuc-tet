@@ -1,5 +1,5 @@
 // Increment this version whenever you publish changes to the app.
-const VERSION = "v25";
+const VERSION = "v27";
 const PREFIX = "chuc-tet-pwa-";
 const CACHE = PREFIX + VERSION;
 const FILES = [

@@ -141,6 +141,9 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .font-picker .font-group-label{margin-top:6px;border-top:1px solid #d9cbbb;padding:10px 10px 5px;color:#802118;font-size:12px;font-weight:700}
 </style>
 <style>
+.history-btns{display:inline-flex;gap:4px;margin-left:2px}
+.history-btns button{padding:7px 10px;font-size:14px;line-height:1;min-width:34px}
+.history-btns button:disabled{opacity:.4;cursor:default}
 .preview-actions{position:relative;display:flex;align-items:center;gap:8px;margin-left:auto;max-width:100%}
 .preview-actions .template-menu{position:static}
 .preview-actions .template-list{top:calc(100% + 6px);right:0;left:auto}
@@ -161,7 +164,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 </header>
 <main>
 <section class="preview"><h2>Xem trước</h2>
-<div class="viewbar" id="views"><button data-view="single" class="active">Xem riêng</button><button data-view="sheet">Xem chung · 8 thiệp</button><div class="preview-actions"><details class="template-menu" id="templateMenu"><summary>Mẫu ▾</summary>
+<div class="viewbar" id="views"><button data-view="single" class="active">Xem riêng</button><button data-view="sheet">Xem chung · 8 thiệp</button><span class="history-btns"><button type="button" id="undoBtn" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác" disabled>↶</button><button type="button" id="redoBtn" title="Làm lại (Ctrl+Shift+Z)" aria-label="Làm lại" disabled>↷</button></span><div class="preview-actions"><details class="template-menu" id="templateMenu"><summary>Mẫu ▾</summary>
 <div class="template-list"><div class="template-heading">Chọn mẫu thiệp</div><div class="theme-filter"><label for="themeSelect">Chủ đề</label><select id="themeSelect"><option value="all">Tất cả chủ đề</option></select></div><div id="templateList" tabindex="0" aria-label="Danh sách mẫu"></div><p class="hint">Sẽ có thêm mẫu trong các bản cập nhật sau.</p></div>
 </details><details class="export-menu" id="exportMenu"><summary>Xuất thiệp ▾</summary><div class="export-items">
 <button id="shareBtn">Chia sẻ thiệp</button><button id="printBtn">In / Lưu PDF</button><button id="pngBtn">Tải PNG</button><button id="svgBtn">Tải SVG</button>
@@ -190,6 +193,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <label for="textWidth">Chiều rộng chữ <output id="widthVal"></output></label><input id="textWidth" type="range" min="100" max="900" step="10">
 <label for="posX">Vị trí ngang <output id="xVal"></output></label><input id="posX" type="range" min="0" max="942">
 <label for="posY">Vị trí dọc <output id="yVal"></output></label><input id="posY" type="range" min="0" max="614">
+<label for="angle">Xoay góc <output id="angleVal"></output></label><input id="angle" type="range" min="-180" max="180" step="1">
 <details id="ornamentPanel" class="ornament-panel"><summary>Họa tiết hoa sen</summary>
 <label><input type="checkbox" id="ornVisible"> Hiển thị họa tiết</label>
 <label for="ornx">Vị trí ngang</label><input id="ornx" type="range" min="0" max="942">
@@ -326,7 +330,127 @@ const templates=[
  ]}
 ];
 let activeTemplate=templates[0].id;
-let lines=structuredClone(defaults), selected=0, dragging=null;
+let lines=structuredClone(defaults), selected=0, selectedType='text', dragging=null, activeGuides=[];
+const DRAFT_KEY='chuc-tet-draft-v1';
+const historyStack=[], redoStack=[];
+let saveTimer=null, histTimer=null, lastSavedSnapshot=null;
+function snapshot(){
+ return JSON.stringify({activeTemplate,lines:structuredClone(lines),ornament:{...ornament},selected,selectedType});
+}
+function updateHistoryButtons(){
+ if($('undoBtn'))$('undoBtn').disabled=historyStack.length===0;
+ if($('redoBtn'))$('redoBtn').disabled=redoStack.length===0;
+}
+function pushHistory(snap=snapshot()){
+ if(lastSavedSnapshot===snap)return;
+ if(lastSavedSnapshot!==null){
+  historyStack.push(lastSavedSnapshot);
+  if(historyStack.length>50)historyStack.shift();
+  redoStack.length=0;
+ }
+ lastSavedSnapshot=snap;
+ updateHistoryButtons();
+}
+function scheduleHistory(){
+ clearTimeout(histTimer);
+ histTimer=setTimeout(()=>pushHistory(),300);
+}
+function saveDraft(){
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(()=>{
+  try{localStorage.setItem(DRAFT_KEY,JSON.stringify({activeTemplate,lines,ornament,selected}))}catch{}
+ },250);
+}
+function applySnapshot(json){
+ const s=JSON.parse(json);
+ const tmpl=templates.find(t=>t.id===s.activeTemplate);
+ if(!tmpl)return;
+ const changedTpl=s.activeTemplate!==activeTemplate;
+ activeTemplate=s.activeTemplate;
+ lines=structuredClone(s.lines);
+ ornament={...ornamentDefaults,...(s.ornament||{})};
+ selected=Math.max(0,Math.min(lines.length-1,Number(s.selected)||0));
+ selectedType=s.selectedType==='ornament'?'ornament':'text';
+ lastSavedSnapshot=json;
+ updateHistoryButtons();
+ sync();
+ if(changedTpl){bg.src=tmpl.background}else{draw()}
+ saveDraft();
+}
+function undo(){
+ clearTimeout(histTimer);pushHistory();
+ if(!historyStack.length)return;
+ redoStack.push(lastSavedSnapshot);
+ applySnapshot(historyStack.pop());
+}
+function redo(){
+ clearTimeout(histTimer);
+ if(!redoStack.length)return;
+ historyStack.push(lastSavedSnapshot);
+ applySnapshot(redoStack.pop());
+}
+function textBox(l){
+ ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';
+ const rows=textRows(l), step=lineStep(l);
+ const w=Math.max(48,...rows.map(r=>ctx.measureText(r).width));
+ const h=Math.max(l.size*1.1,(rows.length-1)*step+l.size*1.15);
+ return {hw:w/2+10,hh:h/2+6};
+}
+function toLocal(p,cx,cy,deg){
+ const rad=-(deg||0)*Math.PI/180, cos=Math.cos(rad), sin=Math.sin(rad);
+ const dx=p.x-cx, dy=p.y-cy;
+ return {x:dx*cos-dy*sin,y:dx*sin+dy*cos};
+}
+function drawSelectionOverlay(){
+ if(view!=='single'||!bg.complete||!bg.naturalWidth)return;
+ ctx.save();
+ // Smart snap guides
+ if(activeGuides.length){
+  ctx.strokeStyle='#c026d3';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);
+  for(const g of activeGuides){
+   ctx.beginPath();
+   if(g.axis==='x'){ctx.moveTo(g.pos,0);ctx.lineTo(g.pos,cardH)}
+   else{ctx.moveTo(0,g.pos);ctx.lineTo(942,g.pos)}
+   ctx.stroke();
+  }
+  ctx.setLineDash([]);
+ }
+ // Selection box for active text or ornament
+ if(selectedType==='ornament'&&activeTemplate==='tet-lantern'&&ornament.visible){
+  const r=ornamentRect();
+  ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3.5;ctx.strokeRect(r.x,r.y,r.w,r.h);
+  ctx.strokeStyle='#a52b20';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.setLineDash([]);
+  for(const [hx,hy] of [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]){
+   ctx.fillStyle='#fff';ctx.strokeStyle='#a52b20';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(hx,hy,6,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
+ }else if(lines[selected]){
+  const l=lines[selected], b=textBox(l), rad=(l.angle||0)*Math.PI/180;
+  ctx.translate(l.x,l.y);ctx.rotate(rad);
+  ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3.5;ctx.strokeRect(-b.hw,-b.hh,b.hw*2,b.hh*2);
+  ctx.strokeStyle='#a52b20';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.strokeRect(-b.hw,-b.hh,b.hw*2,b.hh*2);ctx.setLineDash([]);
+  // Stem + rotate handle at top
+  const rotY=-b.hh-28;
+  ctx.beginPath();ctx.moveTo(0,-b.hh);ctx.lineTo(0,rotY);ctx.strokeStyle='#a52b20';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.strokeStyle='#a52b20';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,rotY,7,0,Math.PI*2);ctx.fill();ctx.stroke();
+  // 4 corner resize handles
+  for(const [hx,hy] of [[-b.hw,-b.hh],[b.hw,-b.hh],[b.hw,b.hh],[-b.hw,b.hh]]){
+   ctx.fillStyle='#fff';ctx.strokeStyle='#a52b20';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(hx,hy,6.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
+  // Right-side width handle pill
+  ctx.fillStyle='#fff';ctx.strokeStyle='#a52b20';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(b.hw-4,-12,8,24,4);ctx.fill();ctx.stroke();
+ }
+ ctx.restore();
+}
+function snapCoord(val,targets,thresh=8){
+ for(const t of targets){
+  if(Math.abs(val-t)<=thresh)return {val:Math.round(t),guide:t};
+ }
+ return {val:Math.round(val),guide:null};
+}
 const $=id=>document.getElementById(id), canvas=$('card'), ctx=canvas.getContext('2d'), bg=new Image();
 function textRows(l,context=ctx){
  context.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';
@@ -346,15 +470,24 @@ function lineStep(l){return l.size*(l.spacing||120)/100}
 function resizeEditor(){
  const e=$('content');e.style.height='auto';e.style.height=Math.min(260,Math.max(78,e.scrollHeight))+'px';
 }
-function draw(){
+function renderCard(){
  if(!bg.complete||!bg.naturalWidth)return;
  ctx.clearRect(0,0,942,cardH);ctx.drawImage(bg,0,0,942,cardH);paintOrnament(ctx);
  for(const l of lines){
+  ctx.save();
+  ctx.translate(l.x,l.y);
+  if(l.angle)ctx.rotate(l.angle*Math.PI/180);
   ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=l.color;
   const rows=textRows(l), step=lineStep(l);
-  rows.forEach((row,i)=>ctx.fillText(row,l.x,l.y+(i-(rows.length-1)/2)*step));
+  rows.forEach((row,i)=>ctx.fillText(row,0,(i-(rows.length-1)/2)*step));
+  ctx.restore();
  }
+}
+function draw(){
+ if(!bg.complete||!bg.naturalWidth)return;
+ renderCard();
  drawSheet();
+ drawSelectionOverlay();
 }
 function sync(){
  const t=templates.find(t=>t.id===activeTemplate);
@@ -376,54 +509,144 @@ function sync(){
  $('boldBtn').setAttribute('aria-pressed',String(l.weight.includes('bold')));
  $('italicBtn').setAttribute('aria-pressed',String(l.weight.includes('italic')));
  resizeEditor();
- $('posX').value=l.x;$('posY').value=l.y;
- $('xVal').textContent=l.x;$('yVal').textContent=l.y;
+ $('posX').value=l.x;$('posY').value=l.y;$('angle').value=Math.round(l.angle||0);
+ $('xVal').textContent=l.x;$('yVal').textContent=l.y;$('angleVal').textContent=Math.round(l.angle||0)+'°';
  document.querySelectorAll('[data-i]').forEach(b=>{b.classList.toggle('active',Number(b.dataset.i)===selected);b.setAttribute('aria-pressed',String(Number(b.dataset.i)===selected))});
 }
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){selected=Number(b.dataset.i);sync()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){selected=Number(b.dataset.i);selectedType='text';sync();draw()}});
 for(const [id,flag] of [['boldBtn','bold'],['italicBtn','italic']]){
  $(id).onclick=()=>{const l=lines[selected],flags=new Set(l.weight.split(' '));flags.delete('normal');
   if(flags.has(flag))flags.delete(flag);else flags.add(flag);
-  l.weight=['bold','italic'].filter(f=>flags.has(f)).join(' ')||'normal';sync();draw();
+  l.weight=['bold','italic'].filter(f=>flags.has(f)).join(' ')||'normal';sync();draw();pushHistory();saveDraft();
  };
 }
-$('ornVisible').oninput=()=>{ornament.visible=$('ornVisible').checked;draw()};
-for(const k of ['x','y','scale']) $('orn'+k).oninput=()=>{ornament[k]=Number($('orn'+k).value);draw()};
-for(const key of ['content','font','color','weight','size','posX','posY','spacing','textWidth']){
+$('ornVisible').oninput=()=>{ornament.visible=$('ornVisible').checked;draw();pushHistory();saveDraft()};
+for(const k of ['x','y','scale']) $('orn'+k).oninput=()=>{ornament[k]=Number($('orn'+k).value);draw();scheduleHistory();saveDraft()};
+for(const key of ['content','font','color','weight','size','posX','posY','spacing','textWidth','angle']){
  $(key).addEventListener('input',()=>{
   if(key==='size' && (!$(key).value || !$(key).validity.valid))return;
   const l=lines[selected], k=key==='posX'?'x':key==='posY'?'y':key==='textWidth'?'width':key;
-  l[k]=['size','posX','posY','spacing','textWidth'].includes(key)?Number($(key).value):$(key).value;sync();draw();
+  l[k]=['size','posX','posY','spacing','textWidth','angle'].includes(key)?Number($(key).value):$(key).value;
+  selectedType='text';sync();draw();scheduleHistory();saveDraft();
  });
 }
 $('size').addEventListener('change',()=>{
- const input=$('size');lines[selected].size=Math.max(12,Math.min(120,Math.round(Number(input.value)||lines[selected].size)));sync();draw();
+ const input=$('size');lines[selected].size=Math.max(12,Math.min(120,Math.round(Number(input.value)||lines[selected].size)));sync();draw();pushHistory();saveDraft();
+});
+$('undoBtn').onclick=undo;
+$('redoBtn').onclick=redo;
+document.addEventListener('keydown',e=>{
+ const tag=document.activeElement?.tagName;
+ if(tag==='TEXTAREA'||tag==='INPUT')return;
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){
+  e.preventDefault();if(e.shiftKey)redo();else undo();
+ }else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='y'){
+  e.preventDefault();redo();
+ }
 });
 function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*942/r.width,y:(e.clientY-r.top)*cardH/r.height}}
+function hitHandle(p){
+ if(selectedType==='text'&&lines[selected]){
+  const l=lines[selected], b=textBox(l), lp=toLocal(p,l.x,l.y,l.angle||0);
+  if(Math.hypot(lp.x,lp.y-(-b.hh-28))<=14)return 'rotate';
+  for(const [hx,hy] of [[-b.hw,-b.hh],[b.hw,-b.hh],[b.hw,b.hh],[-b.hw,b.hh]]){
+   if(Math.hypot(lp.x-hx,lp.y-hy)<=14)return 'resize';
+  }
+  if(Math.abs(lp.x-b.hw)<=14&&Math.abs(lp.y)<=18)return 'width';
+ }else if(selectedType==='ornament'&&activeTemplate==='tet-lantern'&&ornament.visible){
+  const r=ornamentRect();
+  for(const [hx,hy] of [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]){
+   if(Math.hypot(p.x-hx,p.y-hy)<=14)return 'orn-resize';
+  }
+ }
+ return null;
+}
 canvas.addEventListener('pointerdown',e=>{
  const p=point(e);
+ const handle=hitHandle(p);
+ if(handle==='rotate'){
+  const l=lines[selected];
+  dragging={type:'rotate',startAngle:Math.atan2(p.y-l.y,p.x-l.x),origAngle:l.angle||0};
+  canvas.setPointerCapture(e.pointerId);return;
+ }
+ if(handle==='resize'){
+  const l=lines[selected];
+  dragging={type:'resize',startDist:Math.max(10,Math.hypot(p.x-l.x,p.y-l.y)),origSize:l.size};
+  canvas.setPointerCapture(e.pointerId);return;
+ }
+ if(handle==='width'){
+  const l=lines[selected];
+  dragging={type:'width',origWidth:l.width||(selected===2?520:650)};
+  canvas.setPointerCapture(e.pointerId);return;
+ }
+ if(handle==='orn-resize'){
+  dragging={type:'orn-resize',startDist:Math.max(10,Math.hypot(p.x-ornament.x,p.y-ornament.y)),origScale:ornament.scale};
+  canvas.setPointerCapture(e.pointerId);return;
+ }
  for(let i=lines.length-1;i>=0;i--){
-  const l=lines[i];ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';
-  const rows=textRows(l), halfWidth=Math.max(...rows.map(r=>ctx.measureText(r).width))/2;
-  if(Math.abs(p.x-l.x)<=halfWidth+8 && Math.abs(p.y-l.y)<=(rows.length-1)*lineStep(l)/2+l.size*.65){
-   selected=i;dragging={type:'text',dx:p.x-l.x,dy:p.y-l.y};canvas.setPointerCapture(e.pointerId);sync();return;
+  const l=lines[i], b=textBox(l), lp=toLocal(p,l.x,l.y,l.angle||0);
+  if(Math.abs(lp.x)<=b.hw && Math.abs(lp.y)<=b.hh){
+   selected=i;selectedType='text';dragging={type:'text',dx:p.x-l.x,dy:p.y-l.y};canvas.setPointerCapture(e.pointerId);sync();draw();return;
   }
  }
  if(activeTemplate==='tet-lantern' && ornament.visible){
   const r=ornamentRect();
   if(p.x>=r.x && p.x<=r.x+r.w && p.y>=r.y && p.y<=r.y+r.h){
-   dragging={type:'ornament',dx:p.x-ornament.x,dy:p.y-ornament.y};canvas.setPointerCapture(e.pointerId);
+   selectedType='ornament';dragging={type:'ornament',dx:p.x-ornament.x,dy:p.y-ornament.y};canvas.setPointerCapture(e.pointerId);draw();return;
   }
  }
 });
-canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=point(e);
- if(dragging.type==='ornament'){
-  ornament.x=Math.round(Math.max(0,Math.min(942,p.x-dragging.dx)));
-  ornament.y=Math.round(Math.max(0,Math.min(cardH,p.y-dragging.dy)));syncOrnament();draw();return;
+canvas.addEventListener('pointermove',e=>{
+ const p=point(e);
+ if(!dragging){
+  const h=hitHandle(p);
+  canvas.style.cursor=h==='rotate'?'crosshair':h==='width'?'ew-resize':h==='resize'||h==='orn-resize'?'nwse-resize':'grab';
+  return;
  }
- const l=lines[selected];l.x=Math.round(Math.max(0,Math.min(942,p.x-dragging.dx)));l.y=Math.round(Math.max(0,Math.min(cardH,p.y-dragging.dy)));sync();draw()});
-for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>dragging=null);
-$('reset').onclick=()=>{ornament={...ornamentDefaults};lines=structuredClone(templates.find(t=>t.id===activeTemplate).lines);selected=0;sync();draw()};
+ activeGuides=[];
+ if(dragging.type==='rotate'){
+  const l=lines[selected];
+  let deg=dragging.origAngle+(Math.atan2(p.y-l.y,p.x-l.x)-dragging.startAngle)*180/Math.PI;
+  while(deg>180)deg-=360;while(deg<-180)deg+=360;
+  for(const s of [-180,-90,0,90,180])if(Math.abs(deg-s)<=3)deg=s;
+  l.angle=Math.round(deg);sync();draw();return;
+ }
+ if(dragging.type==='resize'){
+  const l=lines[selected];
+  const dist=Math.max(10,Math.hypot(p.x-l.x,p.y-l.y));
+  l.size=Math.max(12,Math.min(120,Math.round(dragging.origSize*dist/dragging.startDist)));
+  sync();draw();return;
+ }
+ if(dragging.type==='width'){
+  const l=lines[selected], lp=toLocal(p,l.x,l.y,l.angle||0);
+  l.width=Math.max(100,Math.min(900,Math.round(Math.abs(lp.x)*2/10)*10));
+  sync();draw();return;
+ }
+ if(dragging.type==='orn-resize'){
+  const dist=Math.max(10,Math.hypot(p.x-ornament.x,p.y-ornament.y));
+  ornament.scale=Math.max(30,Math.min(180,Math.round(dragging.origScale*dist/dragging.startDist)));
+  syncOrnament();draw();return;
+ }
+ if(dragging.type==='ornament'){
+  const xTargets=[471,...lines.map(o=>o.x)], yTargets=[cardH/2,...lines.map(o=>o.y)];
+  const sx=snapCoord(p.x-dragging.dx,xTargets), sy=snapCoord(p.y-dragging.dy,yTargets);
+  if(sx.guide!==null)activeGuides.push({axis:'x',pos:sx.guide});
+  if(sy.guide!==null)activeGuides.push({axis:'y',pos:sy.guide});
+  ornament.x=Math.max(0,Math.min(942,sx.val));
+  ornament.y=Math.max(0,Math.min(cardH,sy.val));syncOrnament();draw();return;
+ }
+ const l=lines[selected];
+ const xTargets=[471], yTargets=[cardH/2];
+ lines.forEach((o,i)=>{if(i!==selected){xTargets.push(o.x);yTargets.push(o.y)}});
+ const sx=snapCoord(p.x-dragging.dx,xTargets), sy=snapCoord(p.y-dragging.dy,yTargets);
+ if(sx.guide!==null)activeGuides.push({axis:'x',pos:sx.guide});
+ if(sy.guide!==null)activeGuides.push({axis:'y',pos:sy.guide});
+ l.x=Math.max(0,Math.min(942,sx.val));l.y=Math.max(0,Math.min(cardH,sy.val));sync();draw();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{
+ if(!dragging)return;dragging=null;activeGuides=[];draw();pushHistory();saveDraft();
+});
+$('reset').onclick=()=>{ornament={...ornamentDefaults};lines=structuredClone(templates.find(t=>t.id===activeTemplate).lines);selected=0;selectedType='text';sync();draw();pushHistory();saveDraft()};
 let view='single';
 const sheet=$('sheet'), sc=sheet.getContext('2d');
 const W=794,H=1123;
@@ -461,9 +684,9 @@ function saveBlob(blob,name){
 $('shareBtn').onclick=async()=>{
  const status=$('shareStatus');
  if(!bg.naturalWidth){status.textContent='Thiệp chưa sẵn sàng. Vui lòng thử lại.';return}
- draw();status.textContent='Đang chuẩn bị thiệp…';closeMenu();
+ renderCard();status.textContent='Đang chuẩn bị thiệp…';closeMenu();
  try{
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));draw();
   if(!blob)throw new Error('Không thể tạo ảnh thiệp.');
   const file=new File([blob],'thiep-tet.png',{type:'image/png'});
   if(navigator.share&&navigator.canShare?.({files:[file]})){
@@ -480,8 +703,8 @@ $('shareBtn').onclick=async()=>{
  }
 };
 // Fonts imported here remain on this device.
-const fontSourceUrls={"Fz MyEverything": "https://keenvn.com/font-chu-ky-fz-myeverything/", "Fz Sign Rathi V2": "https://keenvn.com/font-chu-ky-fz-sign-rathi-v2/"};
-const localFontNames=['Fz MyEverything','Fz Sign Rathi V2'];
+const fontSourceUrls={};
+const localFontNames=[];
 const localFontStyles=new Map();
 function openFontStore(){
  return new Promise((resolve,reject)=>{
@@ -520,7 +743,7 @@ for(const name of localFontNames){
  const option=document.createElement('option');option.value=name;option.textContent=name;
  localFontGroup.append(option);
 }
-$('font').append(localFontGroup);
+if(localFontNames.length)$('font').append(localFontGroup);
 let pendingFont=null, retryFont=null, guideFont=null;
 function updateLocalFontOptions(){
  for(const option of localFontGroup.children)option.textContent=option.value;
@@ -679,7 +902,8 @@ function cardSvg(){
   const weight=l.weight.includes('bold')?'bold':'normal',style=l.weight.includes('italic')?'italic':'normal';
   const rows=textRows(l);
   const spans=rows.map((row,i)=>'<tspan x="'+l.x+'" y="'+(l.y+(i-(rows.length-1)/2)*lineStep(l))+'">'+escapeXml(row)+'</tspan>').join('');
-  return '<text x="'+l.x+'" y="'+l.y+'" text-anchor="middle" dominant-baseline="central" font-family="'+escapeXml(l.font)+', &quot;Tet Serif&quot;, serif" font-size="'+l.size+'" font-weight="'+weight+'" font-style="'+style+'" fill="'+l.color+'">'+spans+'</text>';
+  const rot=l.angle?' transform="rotate('+l.angle+' '+l.x+' '+l.y+')"':'';
+  return '<text x="'+l.x+'" y="'+l.y+'"'+rot+' text-anchor="middle" dominant-baseline="central" font-family="'+escapeXml(l.font)+', &quot;Tet Serif&quot;, serif" font-size="'+l.size+'" font-weight="'+weight+'" font-style="'+style+'" fill="'+l.color+'">'+spans+'</text>';
  }).join('');
  let decoration='';
  if(activeTemplate==='tet-lantern' && ornament.visible){
@@ -703,13 +927,13 @@ $('exportMenu').addEventListener('keydown',e=>{if(e.key==='Escape'){$('exportMen
 function closeMenu(){$('exportMenu').open=false}
 $('svgBtn').onclick=()=>{if(!bg.naturalWidth)return;saveBlob(new Blob([makeSvg(view)],{type:'image/svg+xml;charset=utf-8'}),view==='sheet'?'thiep-tet-a4.svg':'thiep-tet.svg');closeMenu()};
 $('pngBtn').onclick=()=>{
- if(!bg.naturalWidth)return;draw();
- if(view==='single'){canvas.toBlob(b=>saveBlob(b,'thiep-tet.png'),'image/png')}
+ if(!bg.naturalWidth)return;renderCard();
+ if(view==='single'){canvas.toBlob(b=>{saveBlob(b,'thiep-tet.png');draw()},'image/png')}
  else{
   const out=document.createElement('canvas');out.width=2480;out.height=3508;
   const c=out.getContext('2d');c.scale(out.width/W,out.height/H);c.fillStyle='white';c.fillRect(0,0,W,H);
   for(let i=0;i<sheetLayout().count;i++){const p=tilePosition(i);c.drawImage(canvas,p.x,p.y,tileSize().w,tileSize().h)}
-  out.toBlob(b=>saveBlob(b,'thiep-tet-a4.png'),'image/png');
+  out.toBlob(b=>{saveBlob(b,'thiep-tet-a4.png');draw()},'image/png');
  }closeMenu();
 };
 $('printBtn').onclick=()=>{
@@ -754,7 +978,7 @@ function renderTemplateMenu(){
   const img=document.createElement('img');img.src=thumb.toDataURL('image/png');img.alt='';
   button.append(img,document.createTextNode((templates.indexOf(t)+1)+'. '+t.name+(t.id===activeTemplate?' · Đang dùng':'')));
   button.onclick=()=>{
-   if(t.id!==activeTemplate){activeTemplate=t.id;ornament={...ornamentDefaults};lines=structuredClone(t.lines);selected=0;sync();ensureImageDataUrl(t.background).then(()=>{if(bg.getAttribute('src')===t.background)draw()}).catch(()=>{});bg.src=t.background}
+   if(t.id!==activeTemplate){activeTemplate=t.id;ornament={...ornamentDefaults};lines=structuredClone(t.lines);selected=0;selectedType='text';sync();pushHistory();saveDraft();ensureImageDataUrl(t.background).then(()=>{if(bg.getAttribute('src')===t.background)draw()}).catch(()=>{});bg.src=t.background}
    $('templateMenu').open=false;
   };
   grid.append(button);
@@ -798,9 +1022,24 @@ async function initializeTemplates(){
  await Promise.all(templates.map(t=>new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>{templateImages[t.id]=img;resolve()};img.onerror=reject;img.src=t.background;
  })));
- await Promise.all([...new Set(defaults.map(d=>d.font))].map(name=>ensureBuiltinFont(name).catch(()=>{})));
- await Promise.all([ensureImageDataUrl(ornamentSrc),ensureImageDataUrl(templates[0].background)]).catch(()=>{});
- bg.src=templates[0].background;
+ try{
+  const raw=localStorage.getItem(DRAFT_KEY);
+  if(raw){
+   const d=JSON.parse(raw);
+   const tmpl=templates.find(t=>t.id===d.activeTemplate);
+   if(tmpl&&Array.isArray(d.lines)&&d.lines.length){
+    activeTemplate=d.activeTemplate;lines=d.lines;ornament={...ornamentDefaults,...(d.ornament||{})};
+    selected=Math.max(0,Math.min(lines.length-1,Number(d.selected)||0));
+   }
+  }
+ }catch{}
+ const startTpl=templates.find(t=>t.id===activeTemplate)||templates[0];
+ await Promise.all([...new Set(lines.map(d=>d.font))].map(name=>ensureBuiltinFont(name).catch(()=>{})));
+ await Promise.all([ensureImageDataUrl(ornamentSrc),ensureImageDataUrl(startTpl.background)]).catch(()=>{});
+ sync();
+ lastSavedSnapshot=snapshot();
+ updateHistoryButtons();
+ bg.src=startTpl.background;
 }
 // Keep the native select as the editor's value store.
 const fontPicker=document.createElement('div');
