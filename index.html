@@ -163,6 +163,9 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .effects-panel .fx-row button[aria-pressed=true]{background:#a52b20;color:#fff;border-color:#a52b20}
 .effects-panel .fx-inline{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end;margin-top:4px}
 .effects-panel .fx-inline input[type=color]{height:32px;width:44px}
+.preview-stage{display:flex;align-items:center;justify-content:center;width:100%;height:min(68vh,640px);background:#f3ece1;border:1px solid #e7ddce;border-radius:10px;padding:12px;overflow:hidden}
+.preview-stage canvas{width:auto;height:auto;max-width:100%;max-height:100%;margin:0 auto;box-shadow:0 4px 16px rgba(73,52,41,.10)}
+@media(max-width:800px){.preview-stage{height:min(58vh,440px);padding:8px}}
 .preview-actions{position:relative;display:flex;align-items:center;gap:8px;margin-left:auto;max-width:100%}
 .preview-actions .template-menu{position:static}
 .preview-actions .template-list{top:calc(100% + 6px);right:0;left:auto}
@@ -200,7 +203,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <button id="shareBtn">Chia sẻ thiệp</button><button id="printBtn">In / Lưu PDF</button><button id="pngBtn">Tải PNG</button><button id="svgBtn">Tải SVG</button>
 </div></details></div></div>
 <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
-<canvas id="card" width="942" height="614" aria-label="Bản xem trước thiệp Tết"></canvas><canvas id="sheet" width="794" height="1123" hidden aria-label="8 thiệp trên trang A4"></canvas><p class="hint" id="viewHint">Kéo từng dòng chữ trên thiệp để đổi vị trí.</p></section>
+<div class="preview-stage"><canvas id="card" width="942" height="614" aria-label="Bản xem trước thiệp Tết"></canvas><canvas id="sheet" width="794" height="1123" hidden aria-label="8 thiệp trên trang A4"></canvas></div><p class="hint" id="viewHint">Kéo từng dòng chữ trên thiệp để đổi vị trí.</p></section>
 <section class="panel"><h2>Chỉnh sửa chữ</h2>
 <div class="tabs" id="tabs"></div>
 <div class="layer-actions" id="layerActions">
@@ -588,7 +591,6 @@ function sync(){
  sheet.setAttribute('aria-label',layout.count+' thiệp trên trang A4');
  if(view==='sheet')$('viewHint').textContent='Lưới '+layout.cols+' × '+layout.rows+' trên A4 dọc. Mọi chỉnh sửa áp dụng cho cả trang.';
  if(canvas.height!==cardH)canvas.height=cardH;
- canvas.style.maxWidth=cardH>614?'560px':'none';
  $('posY').max=cardH;
  syncOrnament();
  selected=Math.max(0,Math.min(lines.length-1,selected));
