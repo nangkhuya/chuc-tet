@@ -119,6 +119,13 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .local-font-button{display:inline-block;margin:8px 0 0;padding:8px 10px;border:1px solid #d9cbbb;border-radius:8px;cursor:pointer;background:#fffaf3}
 #localFontStatus{display:block;margin-top:4px;overflow-wrap:anywhere}
 </style>
+<style>
+.font-sources{margin:10px 0;font-size:13px;color:#756458}
+.font-sources summary{cursor:pointer;font-weight:600}
+.font-sources ul{padding-left:20px;margin:8px 0}
+.font-sources li{margin:5px 0;overflow-wrap:anywhere}
+.font-sources a{color:#a52b20}
+</style>
 </head>
 <body>
 <header><div class="header-brand"><img class="tet-logo" src="./icons/tet-logo.png" alt="Logo Tết" width="48" height="48"><div class="header-title"><small>Trình tạo thiệp</small><h1>Thiệp Tết 2027</h1></div></div>
@@ -138,6 +145,22 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
  <button type="button" id="reloadLocalFont">Nạp tệp font</button>
  <span id="localFontStatus" role="status"></span>
 </div>
+<details class="font-sources">
+ <summary>Tải font từ nguồn</summary>
+ <p>Tải và giải nén tệp font, sau đó chọn tên tương ứng trong Font chữ để nạp vào thiết bị.</p>
+ <ul>
+  <li><a href="https://fontchudeputm.blogspot.com/2010/10/utm-thu-phap-thien.html" target="_blank" rel="noopener noreferrer">Thiên Ân</a></li>
+  <li><a href="https://www.svnfont.com/mien-phi-fz-thu-phap-tt-fontzin-thu-phap-tieu-tu/" target="_blank" rel="noopener noreferrer">Fz Tiểu Tự</a></li>
+  <li><a href="https://fontchuan.com/font/font-utm-ong-do-gia-viet-hoa/" target="_blank" rel="noopener noreferrer">UTM Ông Đồ Già</a></li>
+  <li><a href="https://keenvn.com/font-viet-hoa-thu-phap-quang-ninh-1/" target="_blank" rel="noopener noreferrer">Quang Ninh 1</a></li>
+  <li><a href="https://keenvn.com/font-viet-hoa-thu-phap-giao-long/" target="_blank" rel="noopener noreferrer">Giao Long</a></li>
+  <li><a href="https://www.dafont.com/crozzoe.font" target="_blank" rel="noopener noreferrer">Crozzoe</a></li>
+  <li><a href="https://keenvn.com/font-chu-ky-fz-myeverything/" target="_blank" rel="noopener noreferrer">Fz MyEverything</a></li>
+  <li><a href="https://keenvn.com/font-chu-ky-fz-sign-rathi-v2/" target="_blank" rel="noopener noreferrer">Fz Sign Rathi V2</a></li>
+  <li><a href="https://keenvn.com/font-viet-hoa-nt_nyf-lovefilm-vietnamese-ver-regular/" target="_blank" rel="noopener noreferrer">NT_NYF LoveFilm Vietnamese Ver Regular</a></li>
+ </ul>
+ <p>Kiểm tra điều khoản của từng font trước khi sử dụng.</p>
+</details>
 <div class="text-settings">
  <div><label for="color">Màu chữ</label><input id="color" type="color"></div>
  <div><label for="weight">Kiểu chữ</label><select id="weight"><option value="normal">Thường</option><option value="bold">Đậm</option><option value="italic">Nghiêng</option><option value="bold italic">Đậm nghiêng</option></select></div>
