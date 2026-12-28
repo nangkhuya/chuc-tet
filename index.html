@@ -106,16 +106,17 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 }
 </style>
 <style>
-.font-settings{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:10px;align-items:end}
-.font-settings>div{min-width:0}
-.font-settings select,.font-settings input{height:40px}
-.font-settings input{width:100%;padding:8px;border:1px solid #d9cbbb;border-radius:8px;background:white;color:#382b24}
-</style>
-<style>
-.local-font-tools{margin-top:8px;font-size:12px;color:#756458}
-.local-font-button{display:inline-block;margin:0;padding:5px 8px;border:1px solid #d9cbbb;border-radius:6px;cursor:pointer}
-.local-font-tools:focus-within .local-font-button{outline:2px solid #a52b20}
-#localFontStatus{display:block;margin-top:4px}
+.font-settings,.text-settings{display:grid;gap:10px;align-items:end}
+.font-settings{grid-template-columns:minmax(0,1fr) 80px}
+.text-settings{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.font-settings>div,.text-settings>div{min-width:0}
+.font-settings select,.font-settings input,.text-settings select,.text-settings input{width:100%;height:40px;min-width:0}
+.font-settings input{padding:8px;border:1px solid #d9cbbb;border-radius:8px;background:white;color:#382b24}
+.text-settings input[type=color]{padding:3px}
+.local-font-tools{margin-top:12px;padding:9px 10px;border:1px solid #d9cbbb;border-radius:8px;font-size:13px;color:#756458}
+.local-font-tools summary{cursor:pointer;font-weight:600}
+.local-font-button{display:inline-block;margin:8px 0 0;padding:8px 10px;border:1px solid #d9cbbb;border-radius:8px;cursor:pointer;background:#fffaf3}
+#localFontStatus{display:block;margin-top:4px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -131,7 +132,8 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <div class="tabs" id="tabs"><button data-i="0">Dòng 1</button><button data-i="1">Dòng 2</button><button data-i="2">Lời chúc</button></div>
 <label for="content">Nội dung</label><div class="editor"><textarea id="content" rows="3" placeholder="Nhập lời chúc…"></textarea><div class="editor-tools"><button type="button" id="boldBtn" title="In đậm"><b>B</b></button><button type="button" id="italicBtn" title="In nghiêng"><i>I</i></button><span>Enter để xuống dòng</span></div></div>
 <div class="font-settings"><div><label for="font">Font chữ</label><select id="font"><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
-<div class="row"><div><div class="local-font-tools">
+<details class="local-font-tools">
+ <summary>Nạp font từ máy</summary>
  <label for="localFontTarget">Font muốn nạp</label>
  <select id="localFontTarget">
   <option value="Thiên Ân">Thiên Ân</option>
@@ -147,8 +149,11 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
  <label class="local-font-button" for="localFontFile">Chọn tệp font từ máy</label>
  <input id="localFontFile" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
  <span id="localFontStatus" role="status"></span>
+</details>
+<div class="text-settings">
+ <div><label for="color">Màu chữ</label><input id="color" type="color"></div>
+ <div><label for="weight">Kiểu chữ</label><select id="weight"><option value="normal">Thường</option><option value="bold">Đậm</option><option value="italic">Nghiêng</option><option value="bold italic">Đậm nghiêng</option></select></div>
 </div>
-<label for="color">Màu chữ</label><input id="color" type="color"></div><div style="flex:1"><label for="weight">Kiểu chữ</label><select id="weight"><option value="normal">Thường</option><option value="bold">Đậm</option><option value="italic">Nghiêng</option><option value="bold italic">Đậm nghiêng</option></select></div></div>
 
 <label for="spacing">Giãn dòng <output id="spacingVal"></output></label><input id="spacing" type="range" min="90" max="200" step="5">
 <label for="textWidth">Chiều rộng chữ <output id="widthVal"></output></label><input id="textWidth" type="range" min="100" max="900" step="10">
