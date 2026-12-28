@@ -123,14 +123,6 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 #localFontStatus{display:block;margin-top:4px;overflow-wrap:anywhere}
 </style>
 <style>
-.font-sources{margin:10px 0;font-size:13px;color:#756458}
-.font-sources summary{cursor:pointer;font-weight:600}
-.font-sources ul{padding-left:20px;margin:8px 0}
-.font-sources li{margin:5px 0;overflow-wrap:anywhere;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.font-sources li a{flex-shrink:0}
-.font-sources a{color:#a52b20}
-</style>
-<style>
 #font[hidden]{display:none}
 #fontButton{width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px;border:1px solid #d9cbbb;background:white;color:#382b24}
 #fontButtonText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -138,7 +130,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .font-picker[hidden]{display:none}
 .font-picker button{display:block;width:100%;text-align:left;border:0;border-radius:6px;background:transparent;padding:8px 10px;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.35}
 .font-picker button[aria-selected=true],.font-picker button:focus{background:#f1dfd5;color:#802118;outline:none}
-.font-picker .font-group-label{padding:8px 10px 4px;color:#756458;font-size:12px;font-weight:700}
+.font-picker .font-group-label{margin-top:6px;border-top:1px solid #d9cbbb;padding:10px 10px 5px;color:#802118;font-size:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -162,21 +154,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
  <button type="button" id="reloadLocalFont">Nạp tệp font</button>
  <span id="localFontStatus" role="status"></span>
 </div>
-<details class="font-sources">
- <summary>Tải font từ nguồn</summary>
- <p>Chọn Tải ZIP để tải tệp trực tiếp hoặc Mở trang để tải tại nguồn. Giải nén rồi chọn font tương ứng trong Font chữ.</p>
- <ul>
-  <li><span>Thiên Ân</span><a href="https://www.svnfont.com/wp-content/uploads/2022/01/UTM-ThuPhap-Thien-An.zip" target="_blank" rel="noopener noreferrer" aria-label="Tải ZIP Thiên Ân">Tải ZIP</a></li>
-  <li><span>Fz Tiểu Tự</span><a href="https://www.svnfont.com/wp-content/uploads/2023/05/Fz-Thu-Phap-TT-Fontzin.zip" target="_blank" rel="noopener noreferrer" aria-label="Tải ZIP Fz Tiểu Tự">Tải ZIP</a></li>
-  <li><span>UTM Ông Đồ Già</span><a href="https://fontchuan.com/font/font-utm-ong-do-gia-viet-hoa/" target="_blank" rel="noopener noreferrer" aria-label="Mở trang tải UTM Ông Đồ Già">Mở trang tải</a></li>
-  <li><span>Quang Ninh 1</span><a href="https://keenvn.com/font-viet-hoa-thu-phap-quang-ninh-1/" target="_blank" rel="noopener noreferrer" aria-label="Mở trang tải Quang Ninh 1">Mở trang tải</a></li>
-  <li><span>Giao Long</span><a href="https://keenvn.com/font-viet-hoa-thu-phap-giao-long/" target="_blank" rel="noopener noreferrer" aria-label="Mở trang tải Giao Long">Mở trang tải</a></li>
-  <li><span>Crozzoe</span><a href="https://www.dafont.com/crozzoe.font" target="_blank" rel="noopener noreferrer" aria-label="Mở trang tải Crozzoe">Mở trang tải</a></li>
-  <li><span>Fz MyEverything</span><a href="https://keenvn.com/font-chu-ky-fz-myeverything/" target="_blank" rel="noopener noreferrer" aria-label="Mở trang tải Fz MyEverything">Mở trang tải</a></li>
-  <li><span>Fz Sign Rathi V2</span><a href="https://keenvn.com/font-chu-ky-fz-sign-rathi-v2/" target="_blank" rel="noopener noreferrer" aria-label="Mở trang tải Fz Sign Rathi V2">Mở trang tải</a></li>
-  <li><span>NT_NYF LoveFilm Vietnamese Ver Regular</span><a href="https://keenvn.com/font-viet-hoa-nt_nyf-lovefilm-vietnamese-ver-regular/" target="_blank" rel="noopener noreferrer" aria-label="Mở trang tải NT_NYF LoveFilm Vietnamese Ver Regular">Mở trang tải</a></li>
- </ul>
-</details>
+
 <div class="text-settings">
  <div><label for="color">Màu chữ</label><input id="color" type="color"></div>
  <div><label for="weight">Kiểu chữ</label><select id="weight"><option value="normal">Thường</option><option value="bold">Đậm</option><option value="italic">Nghiêng</option><option value="bold italic">Đậm nghiêng</option></select></div>
@@ -454,6 +432,7 @@ $('shareBtn').onclick=async()=>{
  }
 };
 // Fonts imported here remain on this device.
+const fontSourceUrls={"Thiên Ân": "https://www.svnfont.com/wp-content/uploads/2022/01/UTM-ThuPhap-Thien-An.zip", "Fz Tiểu Tự": "https://www.svnfont.com/wp-content/uploads/2023/05/Fz-Thu-Phap-TT-Fontzin.zip", "UTM Ông Đồ Già": "https://fontchuan.com/font/font-utm-ong-do-gia-viet-hoa/", "Quang Ninh 1": "https://keenvn.com/font-viet-hoa-thu-phap-quang-ninh-1/", "Giao Long": "https://keenvn.com/font-viet-hoa-thu-phap-giao-long/", "Crozzoe": "https://www.dafont.com/crozzoe.font", "Fz MyEverything": "https://keenvn.com/font-chu-ky-fz-myeverything/", "Fz Sign Rathi V2": "https://keenvn.com/font-chu-ky-fz-sign-rathi-v2/", "NT_NYF LoveFilm Vietnamese Ver Regular": "https://keenvn.com/font-viet-hoa-nt_nyf-lovefilm-vietnamese-ver-regular/"};
 const localFontNames=['Thiên Ân','Fz Tiểu Tự','UTM Ông Đồ Già','Quang Ninh 1','Giao Long','Crozzoe','Fz MyEverything','Fz Sign Rathi V2','NT_NYF LoveFilm Vietnamese Ver Regular'];
 const localFontStyles=new Map();
 function openFontStore(){
@@ -490,13 +469,13 @@ async function installLocalFont(name,buffer,format){
 const localFontGroup=document.createElement('optgroup');
 localFontGroup.label='Font từ thiết bị';
 for(const name of localFontNames){
- const option=document.createElement('option');option.value=name;option.textContent=name+' · Nạp tệp';
+ const option=document.createElement('option');option.value=name;option.textContent=name;
  localFontGroup.append(option);
 }
 $('font').append(localFontGroup);
 let pendingFont=null, retryFont=null, guideFont=null;
 function updateLocalFontOptions(){
- for(const option of localFontGroup.children)option.textContent=option.value+(localFontStyles.has(option.value)?'':' · Nạp tệp');
+ for(const option of localFontGroup.children)option.textContent=option.value;
 }
 function showLocalFontTools(name){
  retryFont=null;guideFont=null;$('localFontStatus').textContent='';
@@ -510,10 +489,9 @@ function showFontGuide(name){
  $('localFontTools').hidden=false;
  $('localFontTitle').textContent='Nạp font '+name;
  $('localFontHelp').hidden=false;
- const source=Array.from(document.querySelectorAll('.font-sources li')).find(li=>li.querySelector('span')?.textContent===name)?.querySelector('a');
- const link=$('localFontSource');
+ const source=fontSourceUrls[name],link=$('localFontSource');
  link.hidden=!source;
- if(source){link.href=source.href;link.textContent=source.textContent==='Tải ZIP'?'Tải ZIP':'Mở trang tải'}
+ if(source){link.href=source;link.textContent=source.endsWith('.zip')?'Tải ZIP':'Mở trang tải'}
  $('reloadLocalFont').textContent='Chọn tệp font';
  $('localFontStatus').textContent='Chữ hiện tại giữ nguyên cho đến khi nạp xong.';
 }
