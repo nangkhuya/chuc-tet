@@ -114,7 +114,8 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .font-settings input{padding:8px;border:1px solid #d9cbbb;border-radius:8px;background:white;color:#382b24}
 .text-settings input[type=color]{padding:3px}
 .local-font-tools{margin-top:12px;padding:9px 10px;border:1px solid #d9cbbb;border-radius:8px;font-size:13px;color:#756458}
-.local-font-tools summary{cursor:pointer;font-weight:600}
+.local-font-tools[hidden]{display:none}
+.local-font-tools button{padding:6px 10px;font-size:13px}
 .local-font-button{display:inline-block;margin:8px 0 0;padding:8px 10px;border:1px solid #d9cbbb;border-radius:8px;cursor:pointer;background:#fffaf3}
 #localFontStatus{display:block;margin-top:4px;overflow-wrap:anywhere}
 </style>
@@ -132,24 +133,11 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <div class="tabs" id="tabs"><button data-i="0">Dòng 1</button><button data-i="1">Dòng 2</button><button data-i="2">Lời chúc</button></div>
 <label for="content">Nội dung</label><div class="editor"><textarea id="content" rows="3" placeholder="Nhập lời chúc…"></textarea><div class="editor-tools"><button type="button" id="boldBtn" title="In đậm"><b>B</b></button><button type="button" id="italicBtn" title="In nghiêng"><i>I</i></button><span>Enter để xuống dòng</span></div></div>
 <div class="font-settings"><div><label for="font">Font chữ</label><select id="font"><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
-<details class="local-font-tools">
- <summary>Nạp font từ máy</summary>
- <label for="localFontTarget">Font muốn nạp</label>
- <select id="localFontTarget">
-  <option value="Thiên Ân">Thiên Ân</option>
-  <option value="Fz Tiểu Tự">Fz Tiểu Tự</option>
-  <option value="UTM Ông Đồ Già">UTM Ông Đồ Già</option>
-  <option value="Quang Ninh 1">Quang Ninh 1</option>
-  <option value="Giao Long">Giao Long</option>
-  <option value="Crozzoe">Crozzoe</option>
-  <option value="Fz MyEverything">Fz MyEverything</option>
-  <option value="Fz Sign Rathi V2">Fz Sign Rathi V2</option>
-  <option value="NT_NYF LoveFilm Vietnamese Ver Regular">NT_NYF LoveFilm Vietnamese Ver Regular</option>
- </select>
- <label class="local-font-button" for="localFontFile">Chọn tệp font từ máy</label>
+<div class="local-font-tools" id="localFontTools" hidden>
  <input id="localFontFile" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+ <button type="button" id="reloadLocalFont">Nạp tệp font</button>
  <span id="localFontStatus" role="status"></span>
-</details>
+</div>
 <div class="text-settings">
  <div><label for="color">Màu chữ</label><input id="color" type="color"></div>
  <div><label for="weight">Kiểu chữ</label><select id="weight"><option value="normal">Thường</option><option value="bold">Đậm</option><option value="italic">Nghiêng</option><option value="bold italic">Đậm nghiêng</option></select></div>
@@ -276,7 +264,7 @@ let activeTemplate=templates[0].id;
 let lines=structuredClone(defaults), selected=0, dragging=null;
 const $=id=>document.getElementById(id), canvas=$('card'), ctx=canvas.getContext('2d'), bg=new Image();
 function textRows(l,context=ctx){
- context.font=l.weight+' '+l.size+'px '+l.font;
+ context.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font);
  const max=l.width|| (lines.indexOf(l)===2?520:650), rows=[];
  for(const paragraph of l.content.split('\n')){
   if(!paragraph){rows.push('');continue}
@@ -297,7 +285,7 @@ function draw(){
  if(!bg.complete||!bg.naturalWidth)return;
  ctx.clearRect(0,0,942,cardH);ctx.drawImage(bg,0,0,942,cardH);paintOrnament(ctx);
  for(const l of lines){
-  ctx.font=l.weight+' '+l.size+'px '+l.font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=l.color;
+  ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=l.color;
   const rows=textRows(l), step=lineStep(l);
   rows.forEach((row,i)=>ctx.fillText(row,l.x,l.y+(i-(rows.length-1)/2)*step));
  }
@@ -315,6 +303,7 @@ function sync(){
  $('posY').max=cardH;
  syncOrnament();
  const l=lines[selected];
+ showLocalFontTools(l.font);
  for(const key of ['content','font','color','weight','size']) if($(key).value!==String(l[key])) $(key).value=l[key];
  $('spacing').value=l.spacing||120;$('textWidth').value=l.width||(selected===2?520:650);
  $('spacingVal').textContent=$('spacing').value+'%';$('widthVal').textContent=$('textWidth').value+' px';
@@ -348,7 +337,7 @@ function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.
 canvas.addEventListener('pointerdown',e=>{
  const p=point(e);
  for(let i=lines.length-1;i>=0;i--){
-  const l=lines[i];ctx.font=l.weight+' '+l.size+'px '+l.font;
+  const l=lines[i];ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font);
   const rows=textRows(l), halfWidth=Math.max(...rows.map(r=>ctx.measureText(r).width))/2;
   if(Math.abs(p.x-l.x)<=halfWidth+8 && Math.abs(p.y-l.y)<=(rows.length-1)*lineStep(l)/2+l.size*.65){
    selected=i;dragging={type:'text',dx:p.x-l.x,dy:p.y-l.y};canvas.setPointerCapture(e.pointerId);sync();return;
@@ -458,24 +447,57 @@ async function installLocalFont(name,buffer,format){
   const option=document.createElement('option');option.value=name;option.textContent=name;$('font').append(option);
  }
 }
+const localFontGroup=document.createElement('optgroup');
+localFontGroup.label='Font từ thiết bị';
+for(const name of localFontNames){
+ const option=document.createElement('option');option.value=name;option.textContent=name+' · Nạp tệp';
+ localFontGroup.append(option);
+}
+$('font').append(localFontGroup);
+let pendingFont=null, retryFont=null;
+function updateLocalFontOptions(){
+ for(const option of localFontGroup.children)option.textContent=option.value+(localFontStyles.has(option.value)?'':' · Nạp tệp');
+}
+function showLocalFontTools(name){
+ retryFont=null;$('localFontStatus').textContent='';
+ $('localFontTools').hidden=!localFontNames.includes(name);
+ $('reloadLocalFont').textContent=localFontStyles.has(name)?'Nạp lại tệp font':'Nạp tệp font';
+}
+function chooseLocalFont(name){
+ pendingFont=name;$('localFontFile').value='';$('localFontFile').click();
+}
+// Handle unavailable fonts before the editor's normal font input handler.
+$('font').addEventListener('input',event=>{
+ const name=$('font').value;
+ if(localFontNames.includes(name) && !localFontStyles.has(name)){
+  event.stopImmediatePropagation();
+  $('font').value=lines[selected].font;
+  showLocalFontTools($('font').value);
+  chooseLocalFont(name);
+ }else showLocalFontTools(name);
+},true);
+$('reloadLocalFont').onclick=()=>chooseLocalFont(retryFont||$('font').value);
 $('localFontFile').addEventListener('change',async()=>{
- const input=$('localFontFile'),file=input.files[0],status=$('localFontStatus'),name=$('localFontTarget').value;
- if(!file)return;
+ const input=$('localFontFile'),file=input.files[0],status=$('localFontStatus'),name=pendingFont;
+ pendingFont=null;
+ if(!file || !localFontNames.includes(name))return;
+ $('localFontTools').hidden=false;
  const format=file.name.split('.').pop().toLowerCase();
  try{
   if(!['ttf','otf','woff','woff2'].includes(format))throw new Error('Định dạng không hỗ trợ');
   const buffer=await file.arrayBuffer();await installLocalFont(name,buffer,format);
+  updateLocalFontOptions();
   $('font').value=name;$('font').dispatchEvent(new Event('input'));draw();
   const key=name==='Thiên Ân'?'thien-an':name;
   try{await fontStore('readwrite',key,{buffer,format});status.textContent='Đã lưu '+name+' trên thiết bị.'}
   catch{status.textContent='Đã nạp cho phiên này. Không lưu được trên thiết bị.'}
- }catch{status.textContent='Không đọc được font. Hãy chọn tệp font hợp lệ.'}
+ }catch{retryFont=name;status.textContent='Không đọc được '+name+'. Hãy chọn tệp font hợp lệ.'}
  input.value='';
 });
-Promise.all(localFontNames.map(async name=>{
+Promise.allSettled(localFontNames.map(async name=>{
  const saved=await fontStore('readonly',name==='Thiên Ân'?'thien-an':name);
  if(saved)await installLocalFont(name,saved.buffer,saved.format);
-})).then(()=>draw()).catch(()=>{});
+})).then(()=>{updateLocalFontOptions();draw()});
 function svgFontStyles(){return document.getElementById('embeddedFonts').textContent+Array.from(localFontStyles.values()).join('')}
 function escapeXml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]))}
 function cardSvg(){
@@ -550,7 +572,7 @@ function renderTemplateMenu(){
    const o=t.id===activeTemplate?ornament:ornamentDefaults;
    if(o.visible){const w=404*o.scale/100,h=42*o.scale/100;c.drawImage(ornamentImg,o.x-w/2,o.y-h/2,w,h)}
   }
-  for(const l of t.lines){c.font=l.weight+' '+l.size+'px '+l.font;c.textAlign='center';c.textBaseline='middle';c.fillStyle=l.color;c.fillText(l.content,l.x,l.y)}
+  for(const l of t.lines){c.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font);c.textAlign='center';c.textBaseline='middle';c.fillStyle=l.color;c.fillText(l.content,l.x,l.y)}
   const img=document.createElement('img');img.src=thumb.toDataURL('image/png');img.alt='';
   button.append(img,document.createTextNode((templates.indexOf(t)+1)+'. '+t.name+(t.id===activeTemplate?' · Đang dùng':'')));
   button.onclick=()=>{
