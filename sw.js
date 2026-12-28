@@ -1,5 +1,5 @@
 // Increment this version whenever you publish changes to the app.
-const VERSION = "v6";
+const VERSION = "v7";
 const PREFIX = "chuc-tet-pwa-";
 const CACHE = PREFIX + VERSION;
 const FILES = [
@@ -8,7 +8,8 @@ const FILES = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/maskable-512.png",
-  "./icons/tet-logo.png"
+  "./icons/tet-logo.png",
+  "./assets/tet-mai-lantern.png"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(
