@@ -171,6 +171,17 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
  .preview-actions .export-menu summary{padding:8px 10px}
 }
 @media(max-width:340px){.preview-actions{margin-left:auto}}
+@media(max-width:600px){
+ .viewbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ .viewbar>[data-view]{flex:1 1 calc(50% - 4px);min-width:0;text-align:center;height:38px;padding:0 8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .viewbar .history-btns{order:2;margin-left:0;gap:6px}
+ .viewbar .history-btns button{height:36px;min-width:38px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+ .viewbar .preview-actions{order:3;margin-left:auto;gap:6px}
+ .viewbar .preview-actions .template-menu summary,
+ .viewbar .preview-actions .export-menu summary{height:36px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center}
+ .viewbar .preview-actions .template-list{right:0;left:auto;max-width:calc(100vw - 32px)}
+ .viewbar .preview-actions .export-items{right:0;left:auto}
+}
 </style>
 </head>
 <body>
@@ -195,7 +206,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <button type="button" id="toggleLineBtn" title="Ẩn hoặc hiện dòng đang chọn">Ẩn</button>
 <button type="button" id="delLineBtn" class="danger" title="Xóa dòng đang chọn">Xóa</button>
 </div>
-<label for="content">Nội dung</label><div class="editor"><textarea id="content" rows="3" placeholder="Nhập lời chúc…"></textarea><div class="editor-tools"><button type="button" id="boldBtn" title="In đậm"><b>B</b></button><button type="button" id="italicBtn" title="In nghiêng"><i>I</i></button><span>Enter để xuống dòng</span></div></div>
+<label for="content">Nội dung</label><div class="editor"><textarea id="content" rows="3" placeholder="Nhập lời chúc…"></textarea><div class="editor-tools"><button type="button" id="boldBtn" title="In đậm" translate="no" class="notranslate"><b>B</b></button><button type="button" id="italicBtn" title="In nghiêng" translate="no" class="notranslate"><i>i</i></button><span>Enter để xuống dòng</span></div></div>
 <div class="font-settings"><div><label for="fontButton" id="fontLabel">Font chữ</label><button type="button" id="fontButton" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fontLabel fontButtonText"><span id="fontButtonText"></span><span aria-hidden="true">▾</span></button><select id="font" hidden><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option><option value="Thiên Ân">Thiên Ân · Thư pháp</option><option value="Fz Tiểu Tự">Fz Tiểu Tự · Thư pháp</option><option value="Crozzoe">Crozzoe · Gothic</option><option value="UTM Ông Đồ Già">UTM Ông Đồ Già · Thư pháp</option><option value="Quang Ninh 1">Quang Ninh 1 · Thư pháp</option><option value="Giao Long">Giao Long · Thư pháp</option><option value="NT_NYF LoveFilm Vietnamese Ver Regular">NT_NYF LoveFilm · Cổ trang</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
 <div class="local-font-tools" id="localFontTools" hidden>
  <input id="localFontFile" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
