@@ -1,5 +1,5 @@
 // Increment this version whenever you publish changes to the app.
-const VERSION = "v20";
+const VERSION = "v21";
 const PREFIX = "chuc-tet-pwa-";
 const CACHE = PREFIX + VERSION;
 const FILES = [
@@ -38,6 +38,14 @@ self.addEventListener("fetch", event => {
     return;
   }
   event.respondWith(caches.open(CACHE).then(cache =>
-    cache.match(event.request).then(response => response || fetch(event.request))
+    cache.match(event.request).then(response => {
+      if (response) return response;
+      return fetch(event.request).then(networkRes => {
+        if (networkRes.ok && url.pathname.includes("/assets/fonts/")) {
+          cache.put(event.request, networkRes.clone());
+        }
+        return networkRes;
+      });
+    })
   ));
 });
