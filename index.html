@@ -92,15 +92,27 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Thiệp Tết">
 <style>.header-brand{display:flex;align-items:center;gap:12px;min-width:0}.tet-logo{width:48px;height:48px;object-fit:contain;flex-shrink:0;display:block}</style>
+<style>
+.viewbar .template-menu{margin-left:auto;align-self:center}
+.viewbar .template-menu summary{border-radius:8px;line-height:1.4}
+@media(max-width:480px){
+ .viewbar{gap:6px}
+ .viewbar button{padding:8px 10px;font-size:14px}
+ .viewbar .template-menu summary{padding:8px 10px}
+}
+@media(max-width:340px){
+ .viewbar .template-menu{margin-left:auto}
+}
+</style>
 </head>
 <body>
 <header><div class="header-brand"><img class="tet-logo" src="./icons/tet-logo.png" alt="Logo Tết" width="48" height="48"><div class="header-title"><small>Trình tạo thiệp</small><h1>Thiệp Tết 2027</h1></div></div>
-<details class="template-menu" id="templateMenu"><summary>Mẫu ▾</summary>
-<div class="template-list"><div class="template-heading">Chọn mẫu thiệp</div><div class="theme-filter"><label for="themeSelect">Chủ đề</label><select id="themeSelect"><option value="all">Tất cả chủ đề</option></select></div><div id="templateList" tabindex="0" aria-label="Danh sách mẫu"></div><p class="hint">Sẽ có thêm mẫu trong các bản cập nhật sau.</p></div>
-</details></header>
+</header>
 <main>
 <section class="preview"><h2>Xem trước</h2>
-<div class="viewbar" id="views"><button data-view="single" class="active">Xem riêng</button><button data-view="sheet">Xem chung · 8 thiệp</button></div>
+<div class="viewbar" id="views"><button data-view="single" class="active">Xem riêng</button><button data-view="sheet">Xem chung · 8 thiệp</button><details class="template-menu" id="templateMenu"><summary>Mẫu ▾</summary>
+<div class="template-list"><div class="template-heading">Chọn mẫu thiệp</div><div class="theme-filter"><label for="themeSelect">Chủ đề</label><select id="themeSelect"><option value="all">Tất cả chủ đề</option></select></div><div id="templateList" tabindex="0" aria-label="Danh sách mẫu"></div><p class="hint">Sẽ có thêm mẫu trong các bản cập nhật sau.</p></div>
+</details></div>
 <canvas id="card" width="942" height="614" aria-label="Bản xem trước thiệp Tết"></canvas><canvas id="sheet" width="794" height="1123" hidden aria-label="8 thiệp trên trang A4"></canvas><p class="hint" id="viewHint">Kéo từng dòng chữ trên thiệp để đổi vị trí.</p></section>
 <section class="panel"><h2>Chỉnh sửa chữ</h2>
 <div class="tabs" id="tabs"><button data-i="0">Dòng 1</button><button data-i="1">Dòng 2</button><button data-i="2">Lời chúc</button></div>
