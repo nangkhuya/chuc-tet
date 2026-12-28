@@ -111,6 +111,12 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .font-settings select,.font-settings input{height:40px}
 .font-settings input{width:100%;padding:8px;border:1px solid #d9cbbb;border-radius:8px;background:white;color:#382b24}
 </style>
+<style>
+.local-font-tools{margin-top:8px;font-size:12px;color:#756458}
+.local-font-button{display:inline-block;margin:0;padding:5px 8px;border:1px solid #d9cbbb;border-radius:6px;cursor:pointer}
+.local-font-tools:focus-within .local-font-button{outline:2px solid #a52b20}
+#localFontStatus{display:block;margin-top:4px}
+</style>
 </head>
 <body>
 <header><div class="header-brand"><img class="tet-logo" src="./icons/tet-logo.png" alt="Logo Tết" width="48" height="48"><div class="header-title"><small>Trình tạo thiệp</small><h1>Thiệp Tết 2027</h1></div></div>
@@ -125,7 +131,12 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <div class="tabs" id="tabs"><button data-i="0">Dòng 1</button><button data-i="1">Dòng 2</button><button data-i="2">Lời chúc</button></div>
 <label for="content">Nội dung</label><div class="editor"><textarea id="content" rows="3" placeholder="Nhập lời chúc…"></textarea><div class="editor-tools"><button type="button" id="boldBtn" title="In đậm"><b>B</b></button><button type="button" id="italicBtn" title="In nghiêng"><i>I</i></button><span>Enter để xuống dòng</span></div></div>
 <div class="font-settings"><div><label for="font">Font chữ</label><select id="font"><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
-<div class="row"><div><label for="color">Màu chữ</label><input id="color" type="color"></div><div style="flex:1"><label for="weight">Kiểu chữ</label><select id="weight"><option value="normal">Thường</option><option value="bold">Đậm</option><option value="italic">Nghiêng</option><option value="bold italic">Đậm nghiêng</option></select></div></div>
+<div class="row"><div><div class="local-font-tools">
+ <label class="local-font-button" for="localFontFile">Nạp font Thiên Ân từ máy</label>
+ <input id="localFontFile" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+ <span id="localFontStatus" role="status"></span>
+</div>
+<label for="color">Màu chữ</label><input id="color" type="color"></div><div style="flex:1"><label for="weight">Kiểu chữ</label><select id="weight"><option value="normal">Thường</option><option value="bold">Đậm</option><option value="italic">Nghiêng</option><option value="bold italic">Đậm nghiêng</option></select></div></div>
 
 <label for="spacing">Giãn dòng <output id="spacingVal"></output></label><input id="spacing" type="range" min="90" max="200" step="5">
 <label for="textWidth">Chiều rộng chữ <output id="widthVal"></output></label><input id="textWidth" type="range" min="100" max="900" step="10">
@@ -396,6 +407,55 @@ $('shareBtn').onclick=async()=>{
   try{canvas.toBlob(blob=>saveBlob(blob,'thiep-tet.png'),'image/png')}catch{}
  }
 };
+// The font stays on this device and is never uploaded.
+const localFontName='Thiên Ân';
+let localFontCss='';
+function openFontStore(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('tet-local-fonts',1);
+  request.onupgradeneeded=()=>request.result.createObjectStore('fonts');
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+}
+async function fontStore(mode, value){
+ const db=await openFontStore();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('fonts',mode), store=tx.objectStore('fonts');
+  const request=mode==='readwrite'?store.put(value,'thien-an'):store.get('thien-an');
+  tx.oncomplete=()=>{db.close();resolve(request.result)};
+  tx.onerror=()=>{db.close();reject(tx.error)};
+  tx.onabort=()=>{db.close();reject(tx.error)};
+ });
+}
+async function installLocalFont(buffer, format){
+ const face=await new FontFace(localFontName,buffer).load();
+ for(const existing of document.fonts) if(existing.family===localFontName)document.fonts.delete(existing);
+ document.fonts.add(face);
+ let binary='';const bytes=new Uint8Array(buffer);
+ for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ localFontCss='@font-face{font-family:"Thiên Ân";src:url(data:font/'+format+';base64,'+btoa(binary)+') format("'+({ttf:'truetype',otf:'opentype',woff:'woff',woff2:'woff2'}[format])+'")}';
+ if(!Array.from($('font').options).some(o=>o.value===localFontName)){
+  const option=document.createElement('option');option.value=localFontName;option.textContent='Thiên Ân · Thư pháp';$('font').append(option);
+ }
+}
+$('localFontFile').addEventListener('change',async()=>{
+ const input=$('localFontFile'),file=input.files[0],status=$('localFontStatus');
+ if(!file)return;
+ const format=file.name.split('.').pop().toLowerCase();
+ try{
+  if(!['ttf','otf','woff','woff2'].includes(format))throw new Error('Định dạng không hỗ trợ');
+  const buffer=await file.arrayBuffer();await installLocalFont(buffer,format);
+  $('font').value=localFontName;$('font').dispatchEvent(new Event('input'));draw();
+  try{await fontStore('readwrite',{buffer,format});status.textContent='Đã nạp và lưu trên thiết bị.'}
+  catch{status.textContent='Đã nạp cho phiên này. Không lưu được trên thiết bị.'}
+ }catch{status.textContent='Không đọc được font. Hãy chọn tệp font hợp lệ.'}
+ input.value='';
+});
+fontStore('readonly').then(async saved=>{
+ if(saved){await installLocalFont(saved.buffer,saved.format);$('localFontStatus').textContent='Font Thiên Ân đã có trên thiết bị.';draw()}
+}).catch(()=>{});
+function svgFontStyles(){return document.getElementById('embeddedFonts').textContent+localFontCss}
 function escapeXml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]))}
 function cardSvg(){
  const texts=lines.map(l=>{
@@ -408,13 +468,13 @@ function cardSvg(){
  if(activeTemplate==='tet-lantern' && ornament.visible){
   const r=ornamentRect();decoration='<image x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" href="'+ornamentSrc+'"/>';
  }
- return '<style>'+document.getElementById('embeddedFonts').textContent+'</style><image width="942" height="'+cardH+'" href="'+bg.src+'"/>'+decoration+texts;
+ return '<style>'+svgFontStyles()+'</style><image width="942" height="'+cardH+'" href="'+bg.src+'"/>'+decoration+texts;
 }
 function makeSvg(mode){
  const content=cardSvg(), ns='http://www.w3.org/2000/svg';
  if(mode==='single')return '<svg xmlns="'+ns+'" width="942" height="'+cardH+'" viewBox="0 0 942 '+cardH+'">'+content+'</svg>';
  let tiles='';
- const fontStyle='<style>'+document.getElementById('embeddedFonts').textContent+'</style>';
+ const fontStyle='<style>'+svgFontStyles()+'</style>';
  const tileContent=content.replace(fontStyle,'');
  for(let i=0;i<sheetLayout().count;i++){const p=tilePosition(i);tiles+='<svg x="'+p.x+'" y="'+p.y+'" width="'+tileSize().w+'" height="'+tileSize().h+'" viewBox="0 0 942 '+cardH+'">'+tileContent.replace(/<image[^>]*\/>/, '<use href="#background"/>')+'</svg>'}
  return '<svg xmlns="'+ns+'" width="210mm" height="297mm" viewBox="0 0 794 1123">'+fontStyle+'<defs><image id="background" width="942" height="'+cardH+'" href="'+bg.src+'"/></defs><rect width="794" height="1123" fill="white"/>'+tiles+'</svg>';
