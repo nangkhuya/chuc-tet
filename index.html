@@ -132,13 +132,17 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <label for="content">Nội dung</label><div class="editor"><textarea id="content" rows="3" placeholder="Nhập lời chúc…"></textarea><div class="editor-tools"><button type="button" id="boldBtn" title="In đậm"><b>B</b></button><button type="button" id="italicBtn" title="In nghiêng"><i>I</i></button><span>Enter để xuống dòng</span></div></div>
 <div class="font-settings"><div><label for="font">Font chữ</label><select id="font"><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
 <div class="row"><div><div class="local-font-tools">
- <label for="localFontTarget">Font thư pháp muốn nạp</label>
+ <label for="localFontTarget">Font muốn nạp</label>
  <select id="localFontTarget">
   <option value="Thiên Ân">Thiên Ân</option>
   <option value="Fz Tiểu Tự">Fz Tiểu Tự</option>
   <option value="UTM Ông Đồ Già">UTM Ông Đồ Già</option>
   <option value="Quang Ninh 1">Quang Ninh 1</option>
   <option value="Giao Long">Giao Long</option>
+  <option value="Crozzoe">Crozzoe</option>
+  <option value="Fz MyEverything">Fz MyEverything</option>
+  <option value="Fz Sign Rathi V2">Fz Sign Rathi V2</option>
+  <option value="NT_NYF LoveFilm Vietnamese Ver Regular">NT_NYF LoveFilm Vietnamese Ver Regular</option>
  </select>
  <label class="local-font-button" for="localFontFile">Chọn tệp font từ máy</label>
  <input id="localFontFile" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
@@ -416,7 +420,7 @@ $('shareBtn').onclick=async()=>{
  }
 };
 // Fonts imported here remain on this device.
-const localFontNames=['Thiên Ân','Fz Tiểu Tự','UTM Ông Đồ Già','Quang Ninh 1','Giao Long'];
+const localFontNames=['Thiên Ân','Fz Tiểu Tự','UTM Ông Đồ Già','Quang Ninh 1','Giao Long','Crozzoe','Fz MyEverything','Fz Sign Rathi V2','NT_NYF LoveFilm Vietnamese Ver Regular'];
 const localFontStyles=new Map();
 function openFontStore(){
  return new Promise((resolve,reject)=>{
@@ -446,7 +450,7 @@ async function installLocalFont(name,buffer,format){
  const type={ttf:'truetype',otf:'opentype',woff:'woff',woff2:'woff2'}[format];
  localFontStyles.set(name,'@font-face{font-family:"'+name+'";src:url(data:font/'+format+';base64,'+btoa(binary)+') format("'+type+'")}');
  if(!Array.from($('font').options).some(o=>o.value===name)){
-  const option=document.createElement('option');option.value=name;option.textContent=name+' · Thư pháp';$('font').append(option);
+  const option=document.createElement('option');option.value=name;option.textContent=name;$('font').append(option);
  }
 }
 $('localFontFile').addEventListener('change',async()=>{
