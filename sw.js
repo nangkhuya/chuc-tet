@@ -1,5 +1,5 @@
 // Increment this version whenever you publish changes to the app.
-const VERSION = "v21";
+const VERSION = "v22";
 const PREFIX = "chuc-tet-pwa-";
 const CACHE = PREFIX + VERSION;
 const FILES = [
@@ -41,7 +41,7 @@ self.addEventListener("fetch", event => {
     cache.match(event.request).then(response => {
       if (response) return response;
       return fetch(event.request).then(networkRes => {
-        if (networkRes.ok && url.pathname.includes("/assets/fonts/")) {
+        if (networkRes.ok && (url.pathname.includes("/assets/fonts/") || url.pathname.includes("/assets/templates/"))) {
           cache.put(event.request, networkRes.clone());
         }
         return networkRes;
