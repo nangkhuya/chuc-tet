@@ -144,6 +144,20 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .history-btns{display:inline-flex;gap:4px;margin-left:2px}
 .history-btns button{padding:7px 10px;font-size:14px;line-height:1;min-width:34px}
 .history-btns button:disabled{opacity:.4;cursor:default}
+.tabs{flex-wrap:wrap}
+.tabs button{min-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs button.hidden-layer{opacity:.5;text-decoration:line-through}
+.layer-actions{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.layer-actions button{flex:1 1 auto;padding:6px 7px;font-size:12px;line-height:1.2;border-radius:7px}
+.layer-actions button:disabled{opacity:.38;cursor:default}
+.layer-actions button.danger{color:#9b1c1c}
+.effects-panel{margin-top:14px;border:1px solid #d9cbbb;border-radius:9px;padding:10px}
+.effects-panel summary{cursor:pointer;font-weight:600;font-size:14px}
+.effects-panel .fx-row{display:flex;gap:6px;align-items:center;margin-top:8px}
+.effects-panel .fx-row button{flex:1;padding:6px 8px;font-size:12px}
+.effects-panel .fx-row button[aria-pressed=true]{background:#a52b20;color:#fff;border-color:#a52b20}
+.effects-panel .fx-inline{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end;margin-top:4px}
+.effects-panel .fx-inline input[type=color]{height:32px;width:44px}
 .preview-actions{position:relative;display:flex;align-items:center;gap:8px;margin-left:auto;max-width:100%}
 .preview-actions .template-menu{position:static}
 .preview-actions .template-list{top:calc(100% + 6px);right:0;left:auto}
@@ -172,7 +186,15 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
 <canvas id="card" width="942" height="614" aria-label="Bản xem trước thiệp Tết"></canvas><canvas id="sheet" width="794" height="1123" hidden aria-label="8 thiệp trên trang A4"></canvas><p class="hint" id="viewHint">Kéo từng dòng chữ trên thiệp để đổi vị trí.</p></section>
 <section class="panel"><h2>Chỉnh sửa chữ</h2>
-<div class="tabs" id="tabs"><button data-i="0">Dòng 1</button><button data-i="1">Dòng 2</button><button data-i="2">Lời chúc</button></div>
+<div class="tabs" id="tabs"></div>
+<div class="layer-actions" id="layerActions">
+<button type="button" id="addLineBtn" title="Thêm dòng chữ mới">+ Thêm</button>
+<button type="button" id="dupLineBtn" title="Nhân bản dòng đang chọn">Nhân bản</button>
+<button type="button" id="layerUpBtn" title="Đưa lớp lên trên (nổi hơn)">↑</button>
+<button type="button" id="layerDownBtn" title="Đưa lớp xuống dưới (chìm hơn)">↓</button>
+<button type="button" id="toggleLineBtn" title="Ẩn hoặc hiện dòng đang chọn">Ẩn</button>
+<button type="button" id="delLineBtn" class="danger" title="Xóa dòng đang chọn">Xóa</button>
+</div>
 <label for="content">Nội dung</label><div class="editor"><textarea id="content" rows="3" placeholder="Nhập lời chúc…"></textarea><div class="editor-tools"><button type="button" id="boldBtn" title="In đậm"><b>B</b></button><button type="button" id="italicBtn" title="In nghiêng"><i>I</i></button><span>Enter để xuống dòng</span></div></div>
 <div class="font-settings"><div><label for="fontButton" id="fontLabel">Font chữ</label><button type="button" id="fontButton" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fontLabel fontButtonText"><span id="fontButtonText"></span><span aria-hidden="true">▾</span></button><select id="font" hidden><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option><option value="Thiên Ân">Thiên Ân · Thư pháp</option><option value="Fz Tiểu Tự">Fz Tiểu Tự · Thư pháp</option><option value="Crozzoe">Crozzoe · Gothic</option><option value="UTM Ông Đồ Già">UTM Ông Đồ Già · Thư pháp</option><option value="Quang Ninh 1">Quang Ninh 1 · Thư pháp</option><option value="Giao Long">Giao Long · Thư pháp</option><option value="NT_NYF LoveFilm Vietnamese Ver Regular">NT_NYF LoveFilm · Cổ trang</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
 <div class="local-font-tools" id="localFontTools" hidden>
@@ -194,6 +216,21 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <label for="posX">Vị trí ngang <output id="xVal"></output></label><input id="posX" type="range" min="0" max="942">
 <label for="posY">Vị trí dọc <output id="yVal"></output></label><input id="posY" type="range" min="0" max="614">
 <label for="angle">Xoay góc <output id="angleVal"></output></label><input id="angle" type="range" min="-180" max="180" step="1">
+<details id="effectsPanel" class="effects-panel"><summary>Hiệu ứng chữ</summary>
+<label>Căn lề &amp; chữ hoa</label>
+<div class="fx-row">
+<button type="button" data-align="left">Trái</button>
+<button type="button" data-align="center">Giữa</button>
+<button type="button" data-align="right">Phải</button>
+<button type="button" id="upperBtn" title="Viết hoa toàn bộ">AA</button>
+</div>
+<label for="letterSpacing">Giãn chữ <output id="letterSpacingVal"></output></label><input id="letterSpacing" type="range" min="-4" max="30" step="1">
+<label for="opacity">Độ mờ <output id="opacityVal"></output></label><input id="opacity" type="range" min="10" max="100" step="5">
+<label for="gradient">Tô màu chữ</label>
+<select id="gradient"><option value="none">Màu đơn (màu chữ)</option><option value="gold">Vàng kim Tết</option></select>
+<div class="fx-inline"><div><label for="strokeWidth">Viền chữ <output id="strokeWidthVal"></output></label><input id="strokeWidth" type="range" min="0" max="16" step="1"></div><input id="strokeColor" type="color" aria-label="Màu viền chữ"></div>
+<div class="fx-inline"><div><label for="shadowBlur">Đổ bóng <output id="shadowBlurVal"></output></label><input id="shadowBlur" type="range" min="0" max="30" step="1"></div><input id="shadowColor" type="color" aria-label="Màu bóng chữ"></div>
+</details>
 <details id="ornamentPanel" class="ornament-panel"><summary>Họa tiết hoa sen</summary>
 <label><input type="checkbox" id="ornVisible"> Hiển thị họa tiết</label>
 <label for="ornx">Vị trí ngang</label><input id="ornx" type="range" min="0" max="942">
@@ -389,12 +426,18 @@ function redo(){
  historyStack.push(lastSavedSnapshot);
  applySnapshot(redoStack.pop());
 }
+function applyLetterSpacing(context,val){
+ if('letterSpacing' in context)context.letterSpacing=(val||0)+'px';
+}
 function textBox(l){
+ ctx.save();
  ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';
+ applyLetterSpacing(ctx,l.letterSpacing||0);
  const rows=textRows(l), step=lineStep(l);
- const w=Math.max(48,...rows.map(r=>ctx.measureText(r).width));
+ const innerW=Math.max(48,...rows.map(r=>ctx.measureText(r).width));
+ ctx.restore();
  const h=Math.max(l.size*1.1,(rows.length-1)*step+l.size*1.15);
- return {hw:w/2+10,hh:h/2+6};
+ return {hw:innerW/2+10,hh:h/2+6,innerW};
 }
 function toLocal(p,cx,cy,deg){
  const rad=-(deg||0)*Math.PI/180, cos=Math.cos(rad), sin=Math.sin(rad);
@@ -424,7 +467,7 @@ function drawSelectionOverlay(){
    ctx.fillStyle='#fff';ctx.strokeStyle='#a52b20';ctx.lineWidth=2;
    ctx.beginPath();ctx.arc(hx,hy,6,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
- }else if(lines[selected]){
+ }else if(lines[selected]&&lines[selected].visible!==false){
   const l=lines[selected], b=textBox(l), rad=(l.angle||0)*Math.PI/180;
   ctx.translate(l.x,l.y);ctx.rotate(rad);
   ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3.5;ctx.strokeRect(-b.hw,-b.hh,b.hw*2,b.hh*2);
@@ -453,9 +496,12 @@ function snapCoord(val,targets,thresh=8){
 }
 const $=id=>document.getElementById(id), canvas=$('card'), ctx=canvas.getContext('2d'), bg=new Image();
 function textRows(l,context=ctx){
+ context.save();
  context.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';
- const max=l.width|| (lines.indexOf(l)===2?520:650), rows=[];
- for(const paragraph of l.content.split('\n')){
+ applyLetterSpacing(context,l.letterSpacing||0);
+ const text=l.uppercase?String(l.content||'').toLocaleUpperCase('vi-VN'):String(l.content||'');
+ const max=l.width||(lines.indexOf(l)===2?520:650), rows=[];
+ for(const paragraph of text.split('\n')){
   if(!paragraph){rows.push('');continue}
   let line='';
   for(const word of paragraph.split(/\s+/)){
@@ -464,6 +510,7 @@ function textRows(l,context=ctx){
   }
   rows.push(line);
  }
+ context.restore();
  return rows;
 }
 function lineStep(l){return l.size*(l.spacing||120)/100}
@@ -474,12 +521,40 @@ function renderCard(){
  if(!bg.complete||!bg.naturalWidth)return;
  ctx.clearRect(0,0,942,cardH);ctx.drawImage(bg,0,0,942,cardH);paintOrnament(ctx);
  for(const l of lines){
+  if(l.visible===false)continue;
   ctx.save();
   ctx.translate(l.x,l.y);
   if(l.angle)ctx.rotate(l.angle*Math.PI/180);
-  ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=l.color;
+  ctx.globalAlpha=Math.max(0,Math.min(1,(l.opacity??100)/100));
+  ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';
+  applyLetterSpacing(ctx,l.letterSpacing||0);
+  const align=l.align||'center';
   const rows=textRows(l), step=lineStep(l);
-  rows.forEach((row,i)=>ctx.fillText(row,0,(i-(rows.length-1)/2)*step));
+  const innerW=Math.max(48,...rows.map(r=>ctx.measureText(r).width));
+  const halfH=Math.max(l.size*0.6,((rows.length-1)*step+l.size)/2);
+  const anchorX=align==='left'?-innerW/2:align==='right'?innerW/2:0;
+  ctx.textAlign=align;ctx.textBaseline='middle';
+  if(l.gradient==='gold'){
+   const g=ctx.createLinearGradient(0,-halfH,0,halfH);
+   g.addColorStop(0,'#fff3b0');g.addColorStop(0.4,'#e2a528');g.addColorStop(0.72,'#9c5b0b');g.addColorStop(1,'#f6cf65');
+   ctx.fillStyle=g;
+  }else{
+   ctx.fillStyle=l.color;
+  }
+  if((l.shadowBlur||0)>0){
+   ctx.shadowColor=l.shadowColor||'#000000';
+   ctx.shadowBlur=l.shadowBlur;
+   ctx.shadowOffsetX=0;
+   ctx.shadowOffsetY=Math.round(l.shadowBlur*0.22);
+  }
+  if((l.strokeWidth||0)>0){
+   ctx.lineJoin='round';ctx.miterLimit=2;
+   ctx.lineWidth=l.strokeWidth;
+   ctx.strokeStyle=l.strokeColor||'#3a140d';
+   rows.forEach((row,i)=>ctx.strokeText(row,anchorX,(i-(rows.length-1)/2)*step));
+   ctx.shadowColor='transparent';ctx.shadowBlur=0;
+  }
+  rows.forEach((row,i)=>ctx.fillText(row,anchorX,(i-(rows.length-1)/2)*step));
   ctx.restore();
  }
 }
@@ -500,6 +575,7 @@ function sync(){
  canvas.style.maxWidth=cardH>614?'560px':'none';
  $('posY').max=cardH;
  syncOrnament();
+ selected=Math.max(0,Math.min(lines.length-1,selected));
  const l=lines[selected];
  showLocalFontTools(l.font);
  refreshFontButton();
@@ -511,9 +587,83 @@ function sync(){
  resizeEditor();
  $('posX').value=l.x;$('posY').value=l.y;$('angle').value=Math.round(l.angle||0);
  $('xVal').textContent=l.x;$('yVal').textContent=l.y;$('angleVal').textContent=Math.round(l.angle||0)+'°';
- document.querySelectorAll('[data-i]').forEach(b=>{b.classList.toggle('active',Number(b.dataset.i)===selected);b.setAttribute('aria-pressed',String(Number(b.dataset.i)===selected))});
+ const align=l.align||'center';
+ document.querySelectorAll('[data-align]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.align===align)));
+ $('upperBtn').setAttribute('aria-pressed',String(Boolean(l.uppercase)));
+ $('letterSpacing').value=l.letterSpacing||0;$('letterSpacingVal').textContent=(l.letterSpacing||0)+' px';
+ $('opacity').value=l.opacity??100;$('opacityVal').textContent=(l.opacity??100)+'%';
+ $('gradient').value=l.gradient||'none';
+ $('strokeWidth').value=l.strokeWidth||0;$('strokeWidthVal').textContent=(l.strokeWidth||0)+' px';
+ $('strokeColor').value=l.strokeColor||'#3a140d';
+ $('shadowBlur').value=l.shadowBlur||0;$('shadowBlurVal').textContent=(l.shadowBlur||0)+' px';
+ $('shadowColor').value=l.shadowColor||'#000000';
+ renderLayerTabs();
+}
+function renderLayerTabs(){
+ const tabs=$('tabs');tabs.replaceChildren();
+ lines.forEach((line,i)=>{
+  const btn=document.createElement('button');btn.type='button';btn.dataset.i=String(i);
+  const label=(line.content||'').trim().replace(/\s+/g,' ');
+  btn.textContent=(line.visible===false?'○ ':'')+(label?label.slice(0,12)+(label.length>12?'…':''):'Dòng '+(i+1));
+  btn.title=(line.visible===false?'(Đang ẩn) ':'')+'Dòng '+(i+1)+(label?': '+label:'');
+  btn.classList.toggle('active',i===selected);
+  btn.classList.toggle('hidden-layer',line.visible===false);
+  btn.setAttribute('aria-pressed',String(i===selected));
+  tabs.append(btn);
+ });
+ $('layerUpBtn').disabled=selected>=lines.length-1;
+ $('layerDownBtn').disabled=selected<=0;
+ $('delLineBtn').disabled=lines.length<=1;
+ $('toggleLineBtn').textContent=lines[selected]?.visible===false?'Hiện':'Ẩn';
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){selected=Number(b.dataset.i);selectedType='text';sync();draw()}});
+$('addLineBtn').onclick=()=>{
+ const src=lines[selected]||{font:'Tet Serif',color:'#a71914',weight:'normal',size:40};
+ lines.push({content:'Lời chúc mới',font:src.font,color:src.color,weight:'normal',size:Math.min(60,Math.max(24,src.size||40)),x:471,y:Math.min(cardH-60,Math.round(cardH*0.5)),width:520,visible:true,align:'center'});
+ selected=lines.length-1;selectedType='text';sync();draw();pushHistory();saveDraft();
+};
+$('dupLineBtn').onclick=()=>{
+ const copy=structuredClone(lines[selected]);
+ copy.x=Math.min(942,copy.x+24);copy.y=Math.min(cardH,copy.y+24);
+ lines.splice(selected+1,0,copy);
+ selected=selected+1;selectedType='text';sync();draw();pushHistory();saveDraft();
+};
+$('layerUpBtn').onclick=()=>{
+ if(selected>=lines.length-1)return;
+ [lines[selected],lines[selected+1]]=[lines[selected+1],lines[selected]];
+ selected++;sync();draw();pushHistory();saveDraft();
+};
+$('layerDownBtn').onclick=()=>{
+ if(selected<=0)return;
+ [lines[selected],lines[selected-1]]=[lines[selected-1],lines[selected]];
+ selected--;sync();draw();pushHistory();saveDraft();
+};
+$('toggleLineBtn').onclick=()=>{
+ const l=lines[selected];l.visible=l.visible===false?true:false;
+ sync();draw();pushHistory();saveDraft();
+};
+$('delLineBtn').onclick=()=>{
+ if(lines.length<=1)return;
+ lines.splice(selected,1);
+ selected=Math.max(0,Math.min(lines.length-1,selected));
+ selectedType='text';sync();draw();pushHistory();saveDraft();
+};
+document.querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>{
+ lines[selected].align=b.dataset.align;sync();draw();pushHistory();saveDraft();
+});
+$('upperBtn').onclick=()=>{
+ lines[selected].uppercase=!lines[selected].uppercase;sync();draw();pushHistory();saveDraft();
+};
+for(const key of ['letterSpacing','opacity','strokeWidth','shadowBlur']){
+ $(key).addEventListener('input',()=>{
+  lines[selected][key]=Number($(key).value);sync();draw();scheduleHistory();saveDraft();
+ });
+}
+for(const key of ['gradient','strokeColor','shadowColor']){
+ $(key).addEventListener('input',()=>{
+  lines[selected][key]=$(key).value;sync();draw();scheduleHistory();saveDraft();
+ });
+}
 for(const [id,flag] of [['boldBtn','bold'],['italicBtn','italic']]){
  $(id).onclick=()=>{const l=lines[selected],flags=new Set(l.weight.split(' '));flags.delete('normal');
   if(flags.has(flag))flags.delete(flag);else flags.add(flag);
@@ -546,7 +696,7 @@ document.addEventListener('keydown',e=>{
 });
 function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*942/r.width,y:(e.clientY-r.top)*cardH/r.height}}
 function hitHandle(p){
- if(selectedType==='text'&&lines[selected]){
+ if(selectedType==='text'&&lines[selected]&&lines[selected].visible!==false){
   const l=lines[selected], b=textBox(l), lp=toLocal(p,l.x,l.y,l.angle||0);
   if(Math.hypot(lp.x,lp.y-(-b.hh-28))<=14)return 'rotate';
   for(const [hx,hy] of [[-b.hw,-b.hh],[b.hw,-b.hh],[b.hw,b.hh],[-b.hw,b.hh]]){
@@ -584,7 +734,8 @@ canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId);return;
  }
  for(let i=lines.length-1;i>=0;i--){
-  const l=lines[i], b=textBox(l), lp=toLocal(p,l.x,l.y,l.angle||0);
+  const l=lines[i];if(l.visible===false)continue;
+  const b=textBox(l), lp=toLocal(p,l.x,l.y,l.angle||0);
   if(Math.abs(lp.x)<=b.hw && Math.abs(lp.y)<=b.hh){
    selected=i;selectedType='text';dragging={type:'text',dx:p.x-l.x,dy:p.y-l.y};canvas.setPointerCapture(e.pointerId);sync();draw();return;
   }
@@ -637,7 +788,7 @@ canvas.addEventListener('pointermove',e=>{
  }
  const l=lines[selected];
  const xTargets=[471], yTargets=[cardH/2];
- lines.forEach((o,i)=>{if(i!==selected){xTargets.push(o.x);yTargets.push(o.y)}});
+ lines.forEach((o,i)=>{if(i!==selected&&o.visible!==false){xTargets.push(o.x);yTargets.push(o.y)}});
  const sx=snapCoord(p.x-dragging.dx,xTargets), sy=snapCoord(p.y-dragging.dy,yTargets);
  if(sx.guide!==null)activeGuides.push({axis:'x',pos:sx.guide});
  if(sy.guide!==null)activeGuides.push({axis:'y',pos:sy.guide});
@@ -898,18 +1049,41 @@ function svgFontStyles(){
 }
 function escapeXml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]))}
 function cardSvg(){
- const texts=lines.map(l=>{
+ const defs=[];
+ let needsGold=false;
+ const texts=lines.map((l,idx)=>{
+  if(l.visible===false)return '';
   const weight=l.weight.includes('bold')?'bold':'normal',style=l.weight.includes('italic')?'italic':'normal';
-  const rows=textRows(l);
-  const spans=rows.map((row,i)=>'<tspan x="'+l.x+'" y="'+(l.y+(i-(rows.length-1)/2)*lineStep(l))+'">'+escapeXml(row)+'</tspan>').join('');
-  const rot=l.angle?' transform="rotate('+l.angle+' '+l.x+' '+l.y+')"':'';
-  return '<text x="'+l.x+'" y="'+l.y+'"'+rot+' text-anchor="middle" dominant-baseline="central" font-family="'+escapeXml(l.font)+', &quot;Tet Serif&quot;, serif" font-size="'+l.size+'" font-weight="'+weight+'" font-style="'+style+'" fill="'+l.color+'">'+spans+'</text>';
+  const align=l.align||'center';
+  const anchor=align==='left'?'start':align==='right'?'end':'middle';
+  const rows=textRows(l), step=lineStep(l);
+  const b=textBox(l);
+  const anchorX=align==='left'?-b.innerW/2:align==='right'?b.innerW/2:0;
+  const spans=rows.map((row,i)=>'<tspan x="'+anchorX+'" y="'+((i-(rows.length-1)/2)*step)+'">'+escapeXml(row)+'</tspan>').join('');
+  const tf='translate('+l.x+' '+l.y+')'+(l.angle?' rotate('+l.angle+')':'');
+  const op=(l.opacity??100)<100?' opacity="'+((l.opacity??100)/100)+'"':'';
+  const ls=l.letterSpacing?' letter-spacing="'+l.letterSpacing+'px"':'';
+  let fill=l.color;
+  if(l.gradient==='gold'){needsGold=true;fill='url(#tetGoldGrad)'}
+  const stroke=(l.strokeWidth||0)>0?' stroke="'+escapeXml(l.strokeColor||'#3a140d')+'" stroke-width="'+l.strokeWidth+'" stroke-linejoin="round" paint-order="stroke fill"':'';
+  let filterAttr='';
+  if((l.shadowBlur||0)>0){
+   const fid='tetShadow'+idx;
+   const dy=Math.round(l.shadowBlur*0.22);
+   defs.push('<filter id="'+fid+'" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="'+dy+'" stdDeviation="'+(l.shadowBlur/2)+'" flood-color="'+escapeXml(l.shadowColor||'#000000')+'" flood-opacity="0.72"/></filter>');
+   filterAttr=' filter="url(#'+fid+')"';
+  }
+  return '<text transform="'+tf+'"'+op+ls+filterAttr+' text-anchor="'+anchor+'" dominant-baseline="central" font-family="'+escapeXml(l.font)+', &quot;Tet Serif&quot;, serif" font-size="'+l.size+'" font-weight="'+weight+'" font-style="'+style+'" fill="'+fill+'"'+stroke+'>'+spans+'</text>';
  }).join('');
+ if(needsGold){
+  defs.unshift('<linearGradient id="tetGoldGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff3b0"/><stop offset="40%" stop-color="#e2a528"/><stop offset="72%" stop-color="#9c5b0b"/><stop offset="100%" stop-color="#f6cf65"/></linearGradient>');
+ }
+ const defsXml=defs.length?'<defs>'+defs.join('')+'</defs>':'';
  let decoration='';
  if(activeTemplate==='tet-lantern' && ornament.visible){
   const r=ornamentRect();decoration='<image x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" href="'+svgImageHref(ornamentSrc)+'"/>';
  }
- return '<style>'+svgFontStyles()+'</style><image width="942" height="'+cardH+'" href="'+svgImageHref(bg.getAttribute('src')||bg.src)+'"/>'+decoration+texts;
+ return '<style>'+svgFontStyles()+'</style>'+defsXml+'<image width="942" height="'+cardH+'" href="'+svgImageHref(bg.getAttribute('src')||bg.src)+'"/>'+decoration+texts;
 }
 function makeSvg(mode){
  const content=cardSvg(), ns='http://www.w3.org/2000/svg';
