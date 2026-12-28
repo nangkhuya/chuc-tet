@@ -55,7 +55,12 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .ornament-panel input[type=checkbox]{accent-color:#a52b20}
 
 .template-list{width:min(380px,calc(100vw - 24px));padding:0;overflow:hidden;z-index:20}
-.template-heading{font-size:14px;font-weight:700;padding:12px 14px;border-bottom:1px solid #e4d9c8}
+.template-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;padding:10px 12px;border-bottom:1px solid #e4d9c8}
+.template-upload-btn{padding:6px 10px;font-size:12px;font-weight:600;border-radius:7px;background:#a52b20;color:#fff;border:1px solid #a52b20;white-space:nowrap;cursor:pointer}
+.template-upload-status{margin:0;padding:6px 12px;font-size:11px;line-height:1.4;color:#756458;border-bottom:1px solid #e4d9c8;background:#fdf6ea}
+.template-card-wrap{position:relative;min-width:0}
+.template-del-btn{position:absolute;top:5px;right:5px;width:22px;height:22px;padding:0;border-radius:999px;border:1px solid #d9cbbb;background:rgba(255,250,243,.94);color:#9b1c1c;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}
+.template-del-btn:hover{background:#fee2e2;border-color:#ef4444}
 #templateList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;max-height:min(55vh,460px);max-height:min(55dvh,460px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#c3a994 #f5eee4}
 .template-option{min-width:0;padding:6px;font-size:12px;line-height:1.35;border-radius:8px;background:#fff}
 .template-option img{aspect-ratio:236/154;object-fit:contain;background:#f1e5cf}
@@ -190,7 +195,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <main>
 <section class="preview"><h2>Xem trước</h2>
 <div class="viewbar" id="views"><button data-view="single" class="active">Xem riêng</button><button data-view="sheet">Xem chung · 8 thiệp</button><span class="history-btns"><button type="button" id="undoBtn" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác" disabled>↶</button><button type="button" id="redoBtn" title="Làm lại (Ctrl+Shift+Z)" aria-label="Làm lại" disabled>↷</button></span><div class="preview-actions"><details class="template-menu" id="templateMenu"><summary>Mẫu ▾</summary>
-<div class="template-list"><div class="template-heading">Chọn mẫu thiệp</div><div class="theme-filter"><label for="themeSelect">Chủ đề</label><select id="themeSelect"><option value="all">Tất cả chủ đề</option></select></div><div id="templateList" tabindex="0" aria-label="Danh sách mẫu"></div><p class="hint">Sẽ có thêm mẫu trong các bản cập nhật sau.</p></div>
+<div class="template-list"><div class="template-heading"><span>Chọn mẫu thiệp</span><button type="button" id="uploadTemplateBtn" class="template-upload-btn">+ Tải mẫu lên</button><input type="file" id="uploadTemplateInput" accept="image/*" hidden></div><p id="uploadTemplateStatus" class="template-upload-status" role="status" hidden></p><div class="theme-filter"><label for="themeSelect">Chủ đề</label><select id="themeSelect"><option value="all">Tất cả chủ đề</option></select></div><div id="templateList" tabindex="0" aria-label="Danh sách mẫu"></div><p class="hint">Sẽ có thêm mẫu trong các bản cập nhật sau.</p></div>
 </details><details class="export-menu" id="exportMenu"><summary>Xuất thiệp ▾</summary><div class="export-items">
 <button id="shareBtn">Chia sẻ thiệp</button><button id="printBtn">In / Lưu PDF</button><button id="pngBtn">Tải PNG</button><button id="svgBtn">Tải SVG</button>
 </div></details></div></div>
@@ -1133,12 +1138,116 @@ $('printBtn').onclick=()=>{
  closeMenu();window.print();
 };
 window.addEventListener('afterprint',()=>{$('printArea').innerHTML=''});
+const CUSTOM_TPL_DB='chuc-tet-custom-templates-v1';
 const themes=[
+ {id:'custom',name:'Mẫu của bạn',members:[]},
  {id:'tet',name:'Tết truyền thống',members:['tet-lantern','tet-mai','tet-red','tet-spring','tet-blossom-pagoda','tet-mai-lantern']},
  {id:'calligraphy',name:'Thư pháp',members:['tet-calligraphy','tet-calligraphy-2']},
  {id:'bamboo',name:'Trúc và mực',members:['tet-ink','tet-bamboo-sun']},
  {id:'lotus',name:'Sen và an lành',members:['tet-lotus','tet-lotus-prayer','tet-lotus-peach','tet-mountain-path','tet-green-lotus']}
 ];
+function openCustomTplDb(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(CUSTOM_TPL_DB,1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('templates',{keyPath:'id'});
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function customTplOp(mode,fn){
+ const db=await openCustomTplDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('templates',mode),store=tx.objectStore('templates');
+  const req=fn(store);
+  tx.oncomplete=()=>{db.close();resolve(req?req.result:undefined)};
+  tx.onerror=()=>{db.close();reject(tx.error)};
+  tx.onabort=()=>{db.close();reject(tx.error)};
+ });
+}
+function formatBytes(n){
+ if(n>=1024*1024)return (n/(1024*1024)).toFixed(2)+' MB';
+ return Math.max(1,Math.round(n/1024))+' KB';
+}
+function loadImageEl(src){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;
+ });
+}
+function customDefaultLines(h){
+ const portrait=h>942;
+ return [
+  {content:'Chúc Mừng',font:'Dancing Script',color:'#a71914',weight:'normal',size:portrait?56:50,x:471,y:Math.round(h*0.36),width:680},
+  {content:'Năm Mới 2027',font:'Great Vibes',color:'#ae710e',weight:'normal',size:portrait?72:68,x:471,y:Math.round(h*0.48),width:720},
+  {content:'An khang · Thịnh vượng',font:'Tet Serif',color:'#7e291e',weight:'italic',size:portrait?32:30,x:471,y:Math.round(h*0.60),width:660}
+ ];
+}
+function registerCustomTemplate(rec){
+ const entry={id:rec.id,name:rec.name,height:rec.height,background:rec.dataUrl,custom:true,lines:customDefaultLines(rec.height)};
+ const existingIdx=templates.findIndex(t=>t.id===rec.id);
+ if(existingIdx>=0)templates[existingIdx]=entry;else templates.push(entry);
+ const customTheme=themes.find(t=>t.id==='custom');
+ if(customTheme&&!customTheme.members.includes(rec.id))customTheme.members.push(rec.id);
+ return entry;
+}
+async function loadCustomTemplates(){
+ try{
+  const list=await customTplOp('readonly',store=>store.getAll())||[];
+  for(const rec of list){
+   if(!rec?.id||!rec?.dataUrl||!rec?.height)continue;
+   const entry=registerCustomTemplate(rec);
+   try{templateImages[entry.id]=await loadImageEl(entry.background)}catch{}
+  }
+ }catch{}
+}
+async function optimizeUploadedTemplate(file){
+ const objectUrl=URL.createObjectURL(file);
+ try{
+  const img=await loadImageEl(objectUrl);
+  const targetW=942;
+  const targetH=Math.max(300,Math.min(2000,Math.round(img.naturalHeight*targetW/img.naturalWidth)));
+  const off=document.createElement('canvas');off.width=targetW;off.height=targetH;
+  const c=off.getContext('2d');
+  c.fillStyle='#ffffff';c.fillRect(0,0,targetW,targetH);
+  c.drawImage(img,0,0,targetW,targetH);
+  let dataUrl=off.toDataURL('image/webp',0.85);
+  let ext='WebP';
+  if(!dataUrl.startsWith('data:image/webp')){
+   dataUrl=off.toDataURL('image/jpeg',0.84);
+   ext='JPEG';
+  }
+  const base64Len=dataUrl.length-dataUrl.indexOf(',')-1;
+  const outBytes=Math.round(base64Len*3/4);
+  return {dataUrl,height:targetH,outBytes,ext};
+ }finally{
+  URL.revokeObjectURL(objectUrl);
+ }
+}
+$('uploadTemplateBtn').onclick=()=>$('uploadTemplateInput').click();
+$('uploadTemplateInput').addEventListener('change',async()=>{
+ const input=$('uploadTemplateInput'),file=input.files?.[0],status=$('uploadTemplateStatus');
+ input.value='';
+ if(!file)return;
+ status.hidden=false;
+ status.textContent='Đang tối ưu mẫu ảnh…';
+ try{
+  const opt=await optimizeUploadedTemplate(file);
+  const cleanName=file.name.replace(/\.[^.]+$/,'').trim().slice(0,32)||'Mẫu tải lên';
+  const rec={id:'custom-'+Date.now(),name:cleanName,height:opt.height,dataUrl:opt.dataUrl,createdAt:Date.now()};
+  await customTplOp('readwrite',store=>store.put(rec));
+  const entry=registerCustomTemplate(rec);
+  templateImages[entry.id]=await loadImageEl(entry.background);
+  activeTemplate=entry.id;
+  ornament={...ornamentDefaults};
+  lines=structuredClone(entry.lines);
+  selected=0;selectedType='text';
+  sync();pushHistory();saveDraft();
+  bg.src=entry.background;
+  renderTemplateMenu();
+  status.textContent='Đã thêm "'+cleanName+'" · '+formatBytes(file.size)+' → '+formatBytes(opt.outBytes)+' ('+opt.ext+', 942×'+opt.height+').';
+ }catch{
+  status.textContent='Không đọc được ảnh này. Hãy chọn tệp PNG, JPG hoặc WebP.';
+ }
+});
 for(const theme of themes){const option=document.createElement('option');option.value=theme.id;option.textContent=theme.name;$('themeSelect').append(option)}
 $('themeSelect').onchange=()=>{renderTemplateMenu();$('templateList').scrollTop=0};
 function renderTemplateMenu(){
@@ -1146,15 +1255,18 @@ function renderTemplateMenu(){
  const filter=$('themeSelect').value;
  for(const theme of themes){
   if(filter!=='all' && filter!==theme.id)continue;
+  const members=templates.filter(t=>theme.members.includes(t.id));
+  if(!members.length&&theme.id==='custom')continue;
   const group=document.createElement('section');group.className='theme-group';
   const heading=document.createElement('h3');heading.textContent=theme.name;
   const grid=document.createElement('div');grid.className='theme-grid';group.append(heading,grid);list.append(group);
-  for(const t of templates.filter(t=>theme.members.includes(t.id))){
+  for(const t of members){
+  const wrap=document.createElement('div');wrap.className='template-card-wrap';
   const button=document.createElement('button');button.className='template-option';
   button.setAttribute('aria-pressed',String(t.id===activeTemplate));
   const thumb=document.createElement('canvas');thumb.width=236;thumb.height=154;
   const c=thumb.getContext('2d'), h=t.height, scale=Math.min(236/942,154/h);
-  c.fillStyle='#f1e5cf';c.fillRect(0,0,236,154);c.translate((236-942*scale)/2,(154-h*scale)/2);c.scale(scale,scale);c.drawImage(templateImages[t.id],0,0,942,h);
+  c.fillStyle='#f1e5cf';c.fillRect(0,0,236,154);c.translate((236-942*scale)/2,(154-h*scale)/2);c.scale(scale,scale);if(templateImages[t.id])c.drawImage(templateImages[t.id],0,0,942,h);
   if(t.id==='tet-lantern'){
    const o=t.id===activeTemplate?ornament:ornamentDefaults;
    if(o.visible){const w=404*o.scale/100,h=42*o.scale/100;c.drawImage(ornamentImg,o.x-w/2,o.y-h/2,w,h)}
@@ -1166,7 +1278,25 @@ function renderTemplateMenu(){
    if(t.id!==activeTemplate){activeTemplate=t.id;ornament={...ornamentDefaults};lines=structuredClone(t.lines);selected=0;selectedType='text';sync();pushHistory();saveDraft();ensureImageDataUrl(t.background).then(()=>{if(bg.getAttribute('src')===t.background)draw()}).catch(()=>{});bg.src=t.background}
    $('templateMenu').open=false;
   };
-  grid.append(button);
+  wrap.append(button);
+  if(t.custom){
+   const del=document.createElement('button');del.type='button';del.className='template-del-btn';del.title='Xóa mẫu đã tải lên';del.setAttribute('aria-label','Xóa '+t.name);del.textContent='×';
+   del.onclick=async e=>{
+    e.stopPropagation();
+    try{await customTplOp('readwrite',store=>store.delete(t.id))}catch{}
+    const idx=templates.findIndex(x=>x.id===t.id);if(idx>=0)templates.splice(idx,1);
+    const ct=themes.find(x=>x.id==='custom');if(ct)ct.members=ct.members.filter(id=>id!==t.id);
+    delete templateImages[t.id];
+    if(activeTemplate===t.id){
+     const fb=templates[0];
+     activeTemplate=fb.id;ornament={...ornamentDefaults};lines=structuredClone(fb.lines);selected=0;selectedType='text';
+     sync();pushHistory();saveDraft();bg.src=fb.background;
+    }
+    renderTemplateMenu();
+   };
+   wrap.append(del);
+  }
+  grid.append(wrap);
   }
  }
 }
@@ -1207,6 +1337,7 @@ async function initializeTemplates(){
  await Promise.all(templates.map(t=>new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>{templateImages[t.id]=img;resolve()};img.onerror=reject;img.src=t.background;
  })));
+ await loadCustomTemplates();
  try{
   const raw=localStorage.getItem(DRAFT_KEY);
   if(raw){
