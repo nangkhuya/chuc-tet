@@ -329,7 +329,7 @@ let activeTemplate=templates[0].id;
 let lines=structuredClone(defaults), selected=0, dragging=null;
 const $=id=>document.getElementById(id), canvas=$('card'), ctx=canvas.getContext('2d'), bg=new Image();
 function textRows(l,context=ctx){
- context.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font);
+ context.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';
  const max=l.width|| (lines.indexOf(l)===2?520:650), rows=[];
  for(const paragraph of l.content.split('\n')){
   if(!paragraph){rows.push('');continue}
@@ -350,7 +350,7 @@ function draw(){
  if(!bg.complete||!bg.naturalWidth)return;
  ctx.clearRect(0,0,942,cardH);ctx.drawImage(bg,0,0,942,cardH);paintOrnament(ctx);
  for(const l of lines){
-  ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=l.color;
+  ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=l.color;
   const rows=textRows(l), step=lineStep(l);
   rows.forEach((row,i)=>ctx.fillText(row,l.x,l.y+(i-(rows.length-1)/2)*step));
  }
@@ -403,7 +403,7 @@ function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.
 canvas.addEventListener('pointerdown',e=>{
  const p=point(e);
  for(let i=lines.length-1;i>=0;i--){
-  const l=lines[i];ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font);
+  const l=lines[i];ctx.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';
   const rows=textRows(l), halfWidth=Math.max(...rows.map(r=>ctx.measureText(r).width))/2;
   if(Math.abs(p.x-l.x)<=halfWidth+8 && Math.abs(p.y-l.y)<=(rows.length-1)*lineStep(l)/2+l.size*.65){
    selected=i;dragging={type:'text',dx:p.x-l.x,dy:p.y-l.y};canvas.setPointerCapture(e.pointerId);sync();return;
@@ -665,6 +665,7 @@ function ensureBuiltinFont(name){
 }
 function svgFontStyles(){
  const usedFonts=new Set((typeof lines!=='undefined'?lines:[]).map(l=>l.font));
+ if(usedFonts.has('Thiên Ân')||usedFonts.has('Crozzoe'))usedFonts.add('Tet Serif');
  let css='';
  for(const name of usedFonts){
   if(builtinFontStyles.has(name))css+=builtinFontStyles.get(name);
@@ -678,7 +679,7 @@ function cardSvg(){
   const weight=l.weight.includes('bold')?'bold':'normal',style=l.weight.includes('italic')?'italic':'normal';
   const rows=textRows(l);
   const spans=rows.map((row,i)=>'<tspan x="'+l.x+'" y="'+(l.y+(i-(rows.length-1)/2)*lineStep(l))+'">'+escapeXml(row)+'</tspan>').join('');
-  return '<text x="'+l.x+'" y="'+l.y+'" text-anchor="middle" dominant-baseline="central" font-family="'+escapeXml(l.font)+'" font-size="'+l.size+'" font-weight="'+weight+'" font-style="'+style+'" fill="'+l.color+'">'+spans+'</text>';
+  return '<text x="'+l.x+'" y="'+l.y+'" text-anchor="middle" dominant-baseline="central" font-family="'+escapeXml(l.font)+', &quot;Tet Serif&quot;, serif" font-size="'+l.size+'" font-weight="'+weight+'" font-style="'+style+'" fill="'+l.color+'">'+spans+'</text>';
  }).join('');
  let decoration='';
  if(activeTemplate==='tet-lantern' && ornament.visible){
@@ -749,7 +750,7 @@ function renderTemplateMenu(){
    const o=t.id===activeTemplate?ornament:ornamentDefaults;
    if(o.visible){const w=404*o.scale/100,h=42*o.scale/100;c.drawImage(ornamentImg,o.x-w/2,o.y-h/2,w,h)}
   }
-  for(const l of t.lines){c.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font);c.textAlign='center';c.textBaseline='middle';c.fillStyle=l.color;c.fillText(l.content,l.x,l.y)}
+  for(const l of t.lines){c.font=l.weight+' '+l.size+'px '+JSON.stringify(l.font)+', "Tet Serif", serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=l.color;c.fillText(l.content,l.x,l.y)}
   const img=document.createElement('img');img.src=thumb.toDataURL('image/png');img.alt='';
   button.append(img,document.createTextNode((templates.indexOf(t)+1)+'. '+t.name+(t.id===activeTemplate?' · Đang dùng':'')));
   button.onclick=()=>{
