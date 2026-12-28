@@ -116,6 +116,9 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .local-font-tools{margin-top:12px;padding:9px 10px;border:1px solid #d9cbbb;border-radius:8px;font-size:13px;color:#756458}
 .local-font-tools[hidden]{display:none}
 .local-font-tools button{padding:6px 10px;font-size:13px}
+.local-font-tools p{margin:5px 0;line-height:1.45}
+.local-font-tools a{color:#a52b20;margin-right:8px}
+.local-font-tools [hidden]{display:none}
 .local-font-button{display:inline-block;margin:8px 0 0;padding:8px 10px;border:1px solid #d9cbbb;border-radius:8px;cursor:pointer;background:#fffaf3}
 #localFontStatus{display:block;margin-top:4px;overflow-wrap:anywhere}
 </style>
@@ -143,6 +146,9 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <div class="font-settings"><div><label for="font">Font chữ</label><select id="font"><option value="Tet Serif">Noto Serif</option><option value="Tet Sans">Noto Sans</option><option value="Tet Lato">Lato</option><option value="Tet Mono">Source Code Pro</option><option value="Dancing Script">Dancing Script · Viết tay</option><option value="Great Vibes">Great Vibes · Thư pháp</option><option value="Pacifico">Pacifico · Viết tay</option></select></div><div><label for="size">Cỡ chữ</label><input id="size" type="number" min="12" max="120" step="1" inputmode="numeric" aria-label="Cỡ chữ (px)"></div></div>
 <div class="local-font-tools" id="localFontTools" hidden>
  <input id="localFontFile" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+ <strong id="localFontTitle"></strong>
+ <p id="localFontHelp" hidden>Tải font từ nguồn, giải nén nếu là ZIP, rồi chọn tệp .ttf hoặc .otf trên thiết bị.</p>
+ <a id="localFontSource" target="_blank" rel="noopener noreferrer" hidden>Mở nguồn tải</a>
  <button type="button" id="reloadLocalFont">Nạp tệp font</button>
  <span id="localFontStatus" role="status"></span>
 </div>
@@ -478,14 +484,28 @@ for(const name of localFontNames){
  localFontGroup.append(option);
 }
 $('font').append(localFontGroup);
-let pendingFont=null, retryFont=null;
+let pendingFont=null, retryFont=null, guideFont=null;
 function updateLocalFontOptions(){
  for(const option of localFontGroup.children)option.textContent=option.value+(localFontStyles.has(option.value)?'':' · Nạp tệp');
 }
 function showLocalFontTools(name){
- retryFont=null;$('localFontStatus').textContent='';
+ retryFont=null;guideFont=null;$('localFontStatus').textContent='';
+ $('localFontHelp').hidden=true;$('localFontSource').hidden=true;
+ $('localFontTitle').textContent=name;
  $('localFontTools').hidden=!localFontNames.includes(name);
  $('reloadLocalFont').textContent=localFontStyles.has(name)?'Nạp lại tệp font':'Nạp tệp font';
+}
+function showFontGuide(name){
+ guideFont=name;retryFont=null;
+ $('localFontTools').hidden=false;
+ $('localFontTitle').textContent='Nạp font '+name;
+ $('localFontHelp').hidden=false;
+ const source=Array.from(document.querySelectorAll('.font-sources li')).find(li=>li.querySelector('span')?.textContent===name)?.querySelector('a');
+ const link=$('localFontSource');
+ link.hidden=!source;
+ if(source){link.href=source.href;link.textContent=source.textContent==='Tải ZIP'?'Tải ZIP':'Mở trang tải'}
+ $('reloadLocalFont').textContent='Chọn tệp font';
+ $('localFontStatus').textContent='Chữ hiện tại giữ nguyên cho đến khi nạp xong.';
 }
 function chooseLocalFont(name){
  pendingFont=name;$('localFontFile').value='';$('localFontFile').click();
@@ -497,10 +517,10 @@ $('font').addEventListener('input',event=>{
   event.stopImmediatePropagation();
   $('font').value=lines[selected].font;
   showLocalFontTools($('font').value);
-  chooseLocalFont(name);
+  showFontGuide(name);
  }else showLocalFontTools(name);
 },true);
-$('reloadLocalFont').onclick=()=>chooseLocalFont(retryFont||$('font').value);
+$('reloadLocalFont').onclick=()=>chooseLocalFont(retryFont||guideFont||$('font').value);
 $('localFontFile').addEventListener('change',async()=>{
  const input=$('localFontFile'),file=input.files[0],status=$('localFontStatus'),name=pendingFont;
  pendingFont=null;
