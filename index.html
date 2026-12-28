@@ -132,15 +132,33 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 .font-picker button[aria-selected=true],.font-picker button:focus{background:#f1dfd5;color:#802118;outline:none}
 .font-picker .font-group-label{margin-top:6px;border-top:1px solid #d9cbbb;padding:10px 10px 5px;color:#802118;font-size:12px;font-weight:700}
 </style>
+<style>
+.preview-actions{position:relative;display:flex;align-items:center;gap:8px;margin-left:auto;max-width:100%}
+.preview-actions .template-menu{position:static}
+.preview-actions .template-list{top:calc(100% + 6px);right:0;left:auto}
+.viewbar .preview-actions .template-menu,.preview-actions .export-menu{margin:0}
+.preview-actions .export-menu{position:relative;width:max-content}
+.preview-actions .export-menu summary{padding:9px 15px;font-size:14px;line-height:1.4;white-space:nowrap}
+.preview-actions .export-items{position:absolute;right:0;top:calc(100% + 6px);z-index:25;width:180px;margin:0;padding:8px;border:1px solid #d9cbbb;border-radius:10px;background:#fffaf3;box-shadow:0 8px 24px #49342924}
+.preview-actions .export-items button{width:100%;text-align:left;font-size:14px;padding:9px 10px}
+@media(max-width:480px){
+ .preview-actions{gap:6px}
+ .preview-actions .export-menu summary{padding:8px 10px}
+}
+@media(max-width:340px){.preview-actions{margin-left:auto}}
+</style>
 </head>
 <body>
 <header><div class="header-brand"><img class="tet-logo" src="./icons/tet-logo.png" alt="Logo Tết" width="48" height="48"><div class="header-title"><small>Trình tạo thiệp</small><h1>Thiệp Tết 2027</h1></div></div>
 </header>
 <main>
 <section class="preview"><h2>Xem trước</h2>
-<div class="viewbar" id="views"><button data-view="single" class="active">Xem riêng</button><button data-view="sheet">Xem chung · 8 thiệp</button><details class="template-menu" id="templateMenu"><summary>Mẫu ▾</summary>
+<div class="viewbar" id="views"><button data-view="single" class="active">Xem riêng</button><button data-view="sheet">Xem chung · 8 thiệp</button><div class="preview-actions"><details class="template-menu" id="templateMenu"><summary>Mẫu ▾</summary>
 <div class="template-list"><div class="template-heading">Chọn mẫu thiệp</div><div class="theme-filter"><label for="themeSelect">Chủ đề</label><select id="themeSelect"><option value="all">Tất cả chủ đề</option></select></div><div id="templateList" tabindex="0" aria-label="Danh sách mẫu"></div><p class="hint">Sẽ có thêm mẫu trong các bản cập nhật sau.</p></div>
-</details></div>
+</details><details class="export-menu" id="exportMenu"><summary>Xuất thiệp ▾</summary><div class="export-items">
+<button id="shareBtn">Chia sẻ thiệp</button><button id="printBtn">In / Lưu PDF</button><button id="pngBtn">Tải PNG</button><button id="svgBtn">Tải SVG</button>
+</div></details></div></div>
+<p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
 <canvas id="card" width="942" height="614" aria-label="Bản xem trước thiệp Tết"></canvas><canvas id="sheet" width="794" height="1123" hidden aria-label="8 thiệp trên trang A4"></canvas><p class="hint" id="viewHint">Kéo từng dòng chữ trên thiệp để đổi vị trí.</p></section>
 <section class="panel"><h2>Chỉnh sửa chữ</h2>
 <div class="tabs" id="tabs"><button data-i="0">Dòng 1</button><button data-i="1">Dòng 2</button><button data-i="2">Lời chúc</button></div>
@@ -170,9 +188,7 @@ header h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:3px 0 0}
 <label for="orny">Vị trí dọc</label><input id="orny" type="range" min="0" max="614">
 <label for="ornscale">Kích thước</label><input id="ornscale" type="range" min="30" max="180">
 <p class="hint">Có thể kéo họa tiết trực tiếp trên thiệp.</p></details>
-<hr><details class="export-menu" id="exportMenu"><summary>Xuất thiệp ▾</summary><div class="export-items">
-<button id="shareBtn">Chia sẻ thiệp</button><button id="printBtn">In / Lưu PDF</button><button id="pngBtn">Tải PNG</button><button id="svgBtn">Tải SVG</button>
-</div></details><p class="share-status" id="shareStatus" role="status" aria-live="polite"></p><button class="secondary" id="reset">Khôi phục mẫu</button>
+<button class="secondary" id="reset">Khôi phục mẫu</button>
 
 </section>
 </main>
@@ -554,6 +570,10 @@ function makeSvg(mode){
  for(let i=0;i<sheetLayout().count;i++){const p=tilePosition(i);tiles+='<svg x="'+p.x+'" y="'+p.y+'" width="'+tileSize().w+'" height="'+tileSize().h+'" viewBox="0 0 942 '+cardH+'">'+tileContent.replace(/<image[^>]*\/>/, '<use href="#background"/>')+'</svg>'}
  return '<svg xmlns="'+ns+'" width="210mm" height="297mm" viewBox="0 0 794 1123">'+fontStyle+'<defs><image id="background" width="942" height="'+cardH+'" href="'+bg.src+'"/></defs><rect width="794" height="1123" fill="white"/>'+tiles+'</svg>';
 }
+$('exportMenu').addEventListener('toggle',()=>{if($('exportMenu').open)$('templateMenu').open=false});
+$('templateMenu').addEventListener('toggle',()=>{if($('templateMenu').open)$('exportMenu').open=false});
+document.addEventListener('pointerdown',e=>{if($('exportMenu').open && !$('exportMenu').contains(e.target))$('exportMenu').open=false});
+$('exportMenu').addEventListener('keydown',e=>{if(e.key==='Escape'){$('exportMenu').open=false;$('exportMenu').querySelector('summary').focus()}});
 function closeMenu(){$('exportMenu').open=false}
 $('svgBtn').onclick=()=>{if(!bg.naturalWidth)return;saveBlob(new Blob([makeSvg(view)],{type:'image/svg+xml;charset=utf-8'}),view==='sheet'?'thiep-tet-a4.svg':'thiep-tet.svg');closeMenu()};
 $('pngBtn').onclick=()=>{
